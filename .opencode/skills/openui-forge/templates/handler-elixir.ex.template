@@ -2,7 +2,7 @@
 #
 # The frontend expects OpenAI-compatible SSE streaming at POST /api/chat
 # (`data: {json}\n\n` lines terminated by `data: [DONE]`). Pair with
-# `streamProtocol={openAIAdapter()}` on the React side.
+# `streamAdapter: openAIAdapter()` on the React side.
 #
 # This controller proxies OpenAI's native SSE stream verbatim: Req delivers
 # upstream body chunks to the `:into` collector function, and each chunk is

@@ -713,28 +713,17 @@ This frontend page works with the backends above. Pick the adapter to match the 
 ```tsx
 "use client";
 
-import {
-  ChatProvider,
-  openAIReadableStreamAdapter,
-  openAIMessageFormat,
-} from "@openuidev/react-headless";
-import { FullScreen } from "@openuidev/react-ui";
+import { AgentInterface, fetchLLM, openAIReadableStreamAdapter, openAIMessageFormat } from "@openuidev/react-ui";
 import { myLibrary } from "@/lib/library";
 
-// Required CSS import — add to your root layout.tsx if not already present:
-// import "@openuidev/react-ui/components.css";
+const llm = fetchLLM({
+  url: process.env.NEXT_PUBLIC_CHAT_API_URL || "http://localhost:8000/api/chat",
+  streamAdapter: openAIReadableStreamAdapter(),
+  messageFormat: openAIMessageFormat,
+});
 
 export default function ChatPage() {
-  return (
-    <ChatProvider
-      apiUrl={process.env.NEXT_PUBLIC_CHAT_API_URL || "http://localhost:8000/api/chat"}
-      streamProtocol={openAIReadableStreamAdapter()}
-      messageFormat={openAIMessageFormat}
-      componentLibrary={myLibrary}
-    >
-      <FullScreen />
-    </ChatProvider>
-  );
+  return <AgentInterface llm={llm} componentLibrary={myLibrary} />;
 }
 ```
 
@@ -754,40 +743,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-### Alternative: Copilot Layout
+### Sidebar layout
 
-For a sidebar copilot instead of full-screen chat:
-
-```tsx
-"use client";
-
-import {
-  ChatProvider,
-  openAIReadableStreamAdapter,
-  openAIMessageFormat,
-} from "@openuidev/react-headless";
-import { Copilot } from "@openuidev/react-ui";
-import { myLibrary } from "@/lib/library";
-
-export default function AppPage() {
-  return (
-    <ChatProvider
-      apiUrl={process.env.NEXT_PUBLIC_CHAT_API_URL || "http://localhost:8000/api/chat"}
-      streamProtocol={openAIReadableStreamAdapter()}
-      messageFormat={openAIMessageFormat}
-      componentLibrary={myLibrary}
-    >
-      <div style={{ display: "flex", height: "100vh" }}>
-        <main style={{ flex: 1, padding: "2rem" }}>
-          {/* Your app content here */}
-          <h1>My Application</h1>
-        </main>
-        <Copilot />
-      </div>
-    </ChatProvider>
-  );
-}
-```
+Mount the same chat page inside a sized sidebar element in your application layout.
 
 ---
 
@@ -823,4 +781,4 @@ When debugging a backend integration:
 3. **CORS errors in browser console:** Verify the CORS middleware is applied. The `Access-Control-Allow-Origin` header must be present on the response.
 4. **Partial render then stops:** Ensure the final chunk has `"finish_reason": "stop"`. Without it, the frontend keeps waiting for more data.
 5. **Garbled output:** Ensure the response `Content-Type` is `text/plain` (not `text/event-stream` or `application/json`). The `openAIReadableStreamAdapter()` expects plain NDJSON, not SSE.
-6. **Stream works but components show as raw text:** Verify that `componentLibrary` is passed to `ChatProvider` and that the system prompt was generated from the same library.
+6. **Stream works but components show as raw text:** Verify that `componentLibrary` is passed to `AgentInterface` and that the system prompt was generated from the same library.

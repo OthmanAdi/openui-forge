@@ -14,7 +14,7 @@ Tabular data display with headers and rows.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const DataTable = defineComponent({
   name: "DataTable",
@@ -97,7 +97,7 @@ Bar chart visualization with labeled categories and multiple series.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 const Series = z.object({
   label: z.string().describe("Name of this data series for the legend"),
@@ -186,7 +186,7 @@ KPI/metric display card showing a value with trend indicator.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const MetricCard = defineComponent({
   name: "MetricCard",
@@ -257,7 +257,7 @@ User information card with avatar, name, role, and links.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const UserProfile = defineComponent({
   name: "UserProfile",
@@ -345,7 +345,7 @@ Pricing plan card with features list and highlight option.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const PricingTier = defineComponent({
   name: "PricingTier",
@@ -436,7 +436,7 @@ Colored status indicator pill/badge.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const StatusBadge = defineComponent({
   name: "StatusBadge",
@@ -492,7 +492,7 @@ Vertical event timeline with dates, titles, and descriptions.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 const TimelineEvent = z.object({
   date: z.string().describe("Date string, e.g. '2024-03-15' or 'March 2024'"),
@@ -595,7 +595,7 @@ Side-by-side feature comparison table.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const ComparisonTable = defineComponent({
   name: "ComparisonTable",
@@ -685,7 +685,7 @@ Syntax-highlighted code display with language label and copy affordance.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const CodeBlock = defineComponent({
   name: "CodeBlock",
@@ -761,7 +761,7 @@ Expandable FAQ section with question-answer pairs.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 const FAQItem = z.object({
   question: z.string().describe("The question text"),
@@ -828,7 +828,7 @@ Form with labeled input fields and a submit button.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 const FormField = z.object({
   label: z.string().describe("Field label shown above the input"),
@@ -985,7 +985,7 @@ Multi-step progress indicator showing sequential steps with status.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 const ProgressStep = z.object({
   label: z.string().describe("Step name"),
@@ -1127,8 +1127,7 @@ import { ContactForm } from "./components/ContactForm";
 import { ProgressTracker } from "./components/ProgressTracker";
 
 export const myLibrary = createLibrary({
-  name: "my-app",
-  description: "Full-featured UI component library for dashboard and content applications",
+  id: "my-app",
   components: [
     DataTable,
     BarChart,
@@ -1146,27 +1145,27 @@ export const myLibrary = createLibrary({
   componentGroups: [
     {
       name: "Data Display",
-      description: "Components for showing data in tables and charts",
+      notes: ["Components for showing data in tables and charts"],
       components: ["DataTable", "BarChart", "ComparisonTable"],
     },
     {
       name: "Cards",
-      description: "Self-contained information cards",
+      notes: ["Self-contained information cards"],
       components: ["MetricCard", "UserProfile", "PricingTier"],
     },
     {
       name: "Status & Progress",
-      description: "Status indicators and progress tracking",
+      notes: ["Status indicators and progress tracking"],
       components: ["StatusBadge", "Timeline", "ProgressTracker"],
     },
     {
       name: "Content",
-      description: "Content display components",
+      notes: ["Content display components"],
       components: ["CodeBlock", "FAQ"],
     },
     {
       name: "Forms",
-      description: "User input and data collection",
+      notes: ["User input and data collection"],
       components: ["ContactForm"],
     },
   ],
@@ -1177,8 +1176,8 @@ export const myLibrary = createLibrary({
 
 - `componentGroups` is optional but strongly recommended. It organizes the system prompt so the LLM can find relevant components faster.
 - Keep the total component count under 30. More components means a larger system prompt, which means more tokens and worse LLM selection accuracy.
-- The `description` on both the library and each group helps the LLM understand when to use each category.
-- The library object exposes `.prompt()` for runtime system prompt generation and is passed to the renderer/ChatProvider as `componentLibrary`.
+- Group `notes` provide prompt guidance for each category.
+- The library object exposes `.prompt()` for runtime system prompt generation and is passed to `AgentInterface` as `componentLibrary` or `Renderer` as `library`.
 - `PromptOptions` (the `.prompt()` argument) also accepts a `toolExamples?: string[]` field alongside `examples`. When tools are present, `toolExamples` are shown (taking priority over `examples`) so you can supply Query/Mutation-flavored samples distinct from the static layout examples.
 
 **Generating the system prompt from the library:**

@@ -13,17 +13,6 @@
   ],
   "pi": {
     "skills": [
-      ".pi/skills/brandkit/SKILL.md",
-      ".pi/skills/design-taste-frontend-v1/SKILL.md",
-      ".pi/skills/design-taste-frontend/SKILL.md",
-      ".pi/skills/full-output-enforcement/SKILL.md",
-      ".pi/skills/gpt-taste/SKILL.md",
-      ".pi/skills/high-end-visual-design/SKILL.md",
-      ".pi/skills/image-to-code/SKILL.md",
-      ".pi/skills/imagegen-frontend-mobile/SKILL.md",
-      ".pi/skills/imagegen-frontend-web/SKILL.md",
-      ".pi/skills/industrial-brutalist-ui/SKILL.md",
-      ".pi/skills/minimalist-ui/SKILL.md",
       ".pi/skills/openui-forge-anthropic/SKILL.md",
       ".pi/skills/openui-forge-csharp/SKILL.md",
       ".pi/skills/openui-forge-elixir/SKILL.md",
@@ -37,14 +26,12 @@
       ".pi/skills/openui-forge-rust/SKILL.md",
       ".pi/skills/openui-forge-vercel/SKILL.md",
       ".pi/skills/openui-forge-zh/SKILL.md",
-      ".pi/skills/openui-forge/SKILL.md",
-      ".pi/skills/redesign-existing-projects/SKILL.md",
-      ".pi/skills/stitch-design-taste/SKILL.md"
+      ".pi/skills/openui-forge/SKILL.md"
     ]
   },
   "files": [
     "README.md",
-    ".pi/skills/"
+    ".pi/skills/openui-forge*/**/*"
   ],
   "repository": {
     "type": "git",

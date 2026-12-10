@@ -7,7 +7,7 @@ author: OthmanAdi
 
 # OpenUI Forge — LangChain
 
-Build generative UI apps with OpenUI + LangChain. Stream from ChatOpenAI or ChatAnthropic, convert to OpenAI NDJSON.
+Build generative UI apps with OpenUI + LangChain. Stream from ChatOpenAI or ChatAnthropic, convert to OpenAI-compatible SSE.
 
 ## Activation Triggers
 
@@ -34,23 +34,24 @@ import "@openuidev/react-ui/components.css";
 3. Create the API route and frontend page below
 4. Run `npm run dev` and test
 
+Generate the prompt under **System Prompt Generation** before starting the server.
+
 ## Full Code
 
 ### Backend (OpenAI): `app/api/chat/route.ts`
 
 ```typescript
-import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ChatOpenAI } from "@langchain/openai";
 import { HumanMessage, SystemMessage, AIMessage } from "@langchain/core/messages";
 
 const model = new ChatOpenAI({ model: process.env.OPENAI_MODEL ?? "gpt-5.5", streaming: true });
 
+const systemPrompt = readFileSync(join(process.cwd(), "src/generated/system-prompt.txt"), "utf8");
+
 export async function POST(req: Request) {
   const { messages } = await req.json();
-
-  const systemPrompt = openuiChatLibrary.prompt({
-    preamble: "You are a helpful assistant that generates interactive UIs.",
-  });
 
   const lcMessages = [
     new SystemMessage(systemPrompt),
@@ -112,22 +113,18 @@ Everything else (message mapping, stream conversion, response) stays identical.
 
 ```tsx
 "use client";
-import { FullScreen } from "@openuidev/react-ui";
+
+import { AgentInterface, fetchLLM, openAIAdapter, openAIMessageFormat } from "@openuidev/react-ui";
 import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
-import {
-  openAIAdapter,
-  openAIMessageFormat,
-} from "@openuidev/react-headless";
+
+const llm = fetchLLM({
+  url: "/api/chat",
+  streamAdapter: openAIAdapter(),
+  messageFormat: openAIMessageFormat,
+});
 
 export default function ChatPage() {
-  return (
-    <FullScreen
-      componentLibrary={openuiChatLibrary}
-      streamProtocol={openAIAdapter()}
-      messageFormat={openAIMessageFormat}
-      apiUrl="/api/chat"
-    />
-  );
+  return <AgentInterface llm={llm} componentLibrary={openuiChatLibrary} />;
 }
 ```
 
@@ -137,7 +134,7 @@ export default function ChatPage() {
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const MetricCard = defineComponent({
   name: "MetricCard",
@@ -159,6 +156,14 @@ export const MetricCard = defineComponent({
 
 ## System Prompt Generation
 
+For the built-in chat library used above, create `src/lib/library.ts`:
+
+```typescript
+export { openuiChatLibrary as library, openuiChatPromptOptions as promptOptions } from "@openuidev/react-ui/genui-lib";
+```
+
+Generate the file the route reads:
+
 ```bash
 npx @openuidev/cli generate ./src/lib/library.ts --out src/generated/system-prompt.txt
 ```
@@ -170,7 +175,7 @@ npx @openuidev/cli generate ./src/lib/library.ts --out src/generated/system-prom
 - [ ] Messages correctly mapped to LangChain message types
 - [ ] Stream chunks converted to OpenAI-compatible SSE with `data:` prefix
 - [ ] Final chunk has `finish_reason: "stop"` and ends with `data: [DONE]`
-- [ ] Frontend uses `streamProtocol={openAIAdapter()}` and `openAIMessageFormat`
+- [ ] Frontend uses `streamAdapter: openAIAdapter()` and `openAIMessageFormat`
 - [ ] CSS import in root layout
 
 ## Error Patterns

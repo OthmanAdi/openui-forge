@@ -129,12 +129,12 @@ fi
 
 # ── Check 7: Frontend page ──────────────────────────────────────────────────
 
-page_file=$(sgrep -rlE "(FullScreen|Copilot|ChatProvider)" --include="*.tsx" --include="*.jsx" --include="*.ts" --include="*.js" . \
+page_file=$(sgrep -rlE "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)" --include="*.tsx" --include="*.jsx" --include="*.ts" --include="*.js" . \
     | grep -v node_modules | head -n1)
 
 if [[ -n "$page_file" ]]; then
     components_found=""
-    for comp in FullScreen Copilot ChatProvider; do
+    for comp in AgentInterface FullScreen Copilot ChatProvider Renderer; do
         if grep -q "$comp" "$page_file" 2>/dev/null; then
             [[ -n "$components_found" ]] && components_found+=", "
             components_found+="$comp"
@@ -142,7 +142,7 @@ if [[ -n "$page_file" ]]; then
     done
     pass "Frontend page found at $page_file (uses: $components_found)"
 else
-    fail "No frontend page with FullScreen, Copilot, or ChatProvider found"
+    fail "No OpenUI chat page or react-lang Renderer import found"
 fi
 
 # ── Check 8: CSS imports ────────────────────────────────────────────────────

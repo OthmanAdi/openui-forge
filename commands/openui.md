@@ -9,7 +9,7 @@ Analyze the current project for OpenUI configuration.
 2. Search for createLibrary calls to find the component library
 3. Search for system-prompt.txt files
 4. Search for API routes handling /api/chat
-5. Check for FullScreen, Copilot, or ChatProvider usage in pages
+5. Check for AgentInterface or ChatProvider usage in pages
 6. Check root layout for CSS imports (@openuidev/react-ui/components.css)
 
 **Output a status table:**

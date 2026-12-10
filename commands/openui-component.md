@@ -20,7 +20,7 @@ Use `templates/component.tsx.template` as the base structure. Create the compone
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const ${NAME} = defineComponent({
   name: "${NAME}",

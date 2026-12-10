@@ -4,7 +4,7 @@ Run: uvicorn handler:app --reload --port 8000
 
 The frontend expects OpenAI-compatible SSE streaming at POST /api/chat
 (`data: {json}\n\n` lines terminated by `data: [DONE]`). Pair with
-`streamProtocol={openAIAdapter()}` on the React side.
+`streamAdapter: openAIAdapter()` on the React side.
 """
 
 import json
@@ -45,7 +45,7 @@ app.add_middleware(
 
 
 # ---------------------------------------------------------------------------
-# OpenAI NDJSON chunk helper
+# OpenAI-compatible SSE chunk helper
 # ---------------------------------------------------------------------------
 
 def openai_chunk(completion_id: str, content: str, finish_reason: str | None) -> str:
@@ -69,7 +69,7 @@ def openai_chunk(completion_id: str, content: str, finish_reason: str | None) ->
 # ---------------------------------------------------------------------------
 
 async def stream_openai(messages: list[dict]) -> AsyncGenerator[str, None]:
-    """Stream from OpenAI and yield NDJSON chunks."""
+    """Stream from OpenAI and yield SSE chunks."""
     completion_id = f"chatcmpl-{int(time.time() * 1000)}"
 
     stream = await client.chat.completions.create(
@@ -94,7 +94,7 @@ async def stream_openai(messages: list[dict]) -> AsyncGenerator[str, None]:
 # Anthropic variant (uncomment to use)
 # ---------------------------------------------------------------------------
 # async def stream_anthropic(messages: list[dict]) -> AsyncGenerator[str, None]:
-#     """Stream from Anthropic and convert to OpenAI NDJSON."""
+#     """Stream from Anthropic and convert to OpenAI-compatible SSE."""
 #     completion_id = f"chatcmpl-{int(time.time() * 1000)}"
 #
 #     # Filter out system messages — Anthropic takes system as a top-level param

@@ -21,7 +21,7 @@ const anthropic = new Anthropic({
 });
 
 // ---------------------------------------------------------------------------
-// Helpers: convert Anthropic stream events -> OpenAI NDJSON chunks
+// Helpers: convert Anthropic stream events -> OpenAI-compatible SSE chunks
 // ---------------------------------------------------------------------------
 
 function openAIChunk(

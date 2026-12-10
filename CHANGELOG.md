@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Updated the React chat examples for `AgentInterface` and `fetchLLM` in OpenUI 0.20.3. The detection scripts still recognize older chat pages.
+- Fixed the component library template for `react-lang` 1.3.0 and moved prompt generation out of Next.js request handlers.
+- Fixed the Pi package manifest to list the 14 Forge skills included in the tarball.
+- Corrected the streaming instructions for the Python, Anthropic and LangChain templates. All three send OpenAI-compatible SSE.
+
 ## [1.2.0] - 2026-06-20
 
 ### Added

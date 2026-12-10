@@ -41,7 +41,7 @@ Read `references/adapter-matrix.md` for the full adapter details.
 - Note: The backend converts Anthropic streaming events into OpenAI-compatible SSE (`data: {json}\n\n` lines terminated by `data: [DONE]`)
 
 **Vercel AI SDK:**
-- Frontend: native (uses `useChat` or `processMessage`)
+- Frontend: native (uses `useChat` + `Renderer`)
 - Read and adapt: `templates/api-route-vercel-ai.ts.template`
 - Install: `npm install ai @ai-sdk/openai`
 - Note: Uses `streamText` + `toUIMessageStreamResponse()`
@@ -90,8 +90,8 @@ Read `references/backend-patterns.md` for complete examples.
 5. **Create or update the frontend page** with the correct adapter and format:
    - Use `templates/page-fullscreen.tsx.template` as the base
    - Set the correct adapter import based on the backend
-   - Set `apiUrl` to the backend route path
-   - Pass `componentLibrary` to `FullScreen` or `ChatProvider`
+   - Set `fetchLLM.url` to the backend route path
+   - Pass `componentLibrary` to `AgentInterface`
 
 ---
 
@@ -113,4 +113,4 @@ Run `/openui:validate` to verify the full integration works.
 
 - **System prompt stays server-side.** Never send it to the frontend client. Load it in the API route or backend handler.
 
-- **Always pass componentLibrary.** The `FullScreen`, `Copilot`, or `ChatProvider` component must receive the library so the renderer knows which components to render.
+- **Always pass componentLibrary.** The `AgentInterface` component must receive the library so the renderer knows which components to render.

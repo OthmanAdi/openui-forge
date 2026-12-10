@@ -37,7 +37,7 @@ make_next_openai() { # dir
   echo 'export const lib = createLibrary({name:"x"})' > "$1/src/lib/library.ts"
   echo 'system prompt body' > "$1/src/generated/system-prompt.txt"
   printf 'import OpenAI from "openai"\nexport async function POST(){}' > "$1/app/api/chat/route.ts"
-  echo 'import { FullScreen } from "@openuidev/react-ui"' > "$1/app/chat/page.tsx"
+  echo 'import { AgentInterface } from "@openuidev/react-ui"' > "$1/app/chat/page.tsx"
   echo 'import "@openuidev/react-ui/index.css"' > "$1/app/layout.tsx"
 }
 
@@ -64,6 +64,19 @@ check "has_backend_route=true" "true" "$(printf '%s' "$out" | field has_backend_
 check "has_frontend_page=true" "true" "$(printf '%s' "$out" | field has_frontend_page)"
 check "has_css_imports=true" "true" "$(printf '%s' "$out" | field has_css_imports)"
 check "llm_provider=openai" "openai" "$(printf '%s' "$out" | field llm_provider)"
+rm -rf "$t"
+
+echo "== detect-stack.sh: renderer-only and legacy chat pages =="
+t=$(mktemp -d)
+for component in Renderer FullScreen; do
+  if [[ "$component" == "Renderer" ]]; then
+    echo 'import { Renderer } from "@openuidev/react-lang"' > "$t/page.tsx"
+  else
+    echo 'import { FullScreen } from "@openuidev/react-ui"' > "$t/page.tsx"
+  fi
+  out=$(cd "$t" && bash "$DETECT")
+  check "$component page detected" "true" "$(printf '%s' "$out" | field has_frontend_page)"
+done
 rm -rf "$t"
 
 echo "== detect-stack.sh: Python backend fixture =="

@@ -111,10 +111,10 @@ if ($routeHits) {
     $backendPath = $backendPath -replace '\\', '/'
 }
 
-# ── 11. Frontend page with FullScreen / Copilot / ChatProvider ──────────────
+# ── 11. Frontend page with AgentInterface or legacy chat components ──────────────
 
 $hasFrontendPage = $false
-$pageHits = Safe-SelectString -Pattern "(FullScreen|Copilot|ChatProvider)" -Path "."
+$pageHits = Safe-SelectString -Pattern "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)" -Path "."
 if ($pageHits) {
     $hasFrontendPage = $true
 }

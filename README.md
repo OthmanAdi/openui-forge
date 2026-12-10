@@ -59,7 +59,7 @@ npx skills add OthmanAdi/openui-forge --skill openui-forge-elixir     -g
 npx skills add OthmanAdi/openui-forge --skill openui-forge-zh         -g
 ```
 
-Or from npm, which carries all 27 bundled skills in one package ([openui-forge](https://www.npmjs.com/package/openui-forge)):
+Pi can also install the [published npm package](https://www.npmjs.com/package/openui-forge). Version 1.0.0 contains 14 Forge skills. Install from GitHub for the current React examples.
 
 ```bash
 pi install npm:openui-forge
@@ -105,12 +105,14 @@ Any OpenAI-compatible endpoint works by pointing the OpenAI client at a differen
 
 ## Supported stacks
 
-| Stack | Language | LLM | Backend stream | Frontend `streamProtocol` |
+The React examples use `AgentInterface` with `fetchLLM`. They target `@openuidev/react-ui` and `@openuidev/react-headless` 0.20.3 with `@openuidev/react-lang` 1.3.0. If an existing app uses `FullScreen`, check its installed version before updating the chat page.
+
+| Stack | Language | LLM | Backend stream | Frontend `streamAdapter` |
 |-------|----------|-----|----------------|---------------------------|
 | OpenAI SDK | TypeScript | OpenAI (or any OpenAI-compatible via `OPENAI_BASE_URL`) | NDJSON via `response.toReadableStream()` | `openAIReadableStreamAdapter()` |
 | Anthropic SDK | TypeScript | Anthropic Claude | SSE (Anthropic events converted) | `openAIAdapter()` |
-| LangChain / LangGraph | TypeScript | Any (via LangChain) | SSE (LangChain chunks converted) | `openAIAdapter()` or `langGraphAdapter()` |
-| Vercel AI SDK | TypeScript | Any (via AI SDK) | Native UIMessageStream | Native `processMessage` (no adapter) |
+| LangChain / LangGraph | TypeScript | Any (via LangChain) | SSE (LangChain chunks converted) | `openAIAdapter()` |
+| Vercel AI SDK | TypeScript | Any (via AI SDK) | Native UIMessageStream | AI SDK `useChat` + OpenUI `Renderer` |
 | Python (FastAPI) | Python | OpenAI / Anthropic | SSE | `openAIAdapter()` |
 | Go (`net/http`) | Go | OpenAI-compatible HTTP | SSE passthrough | `openAIAdapter()` |
 | Rust (Axum) | Rust | OpenAI-compatible HTTP | SSE via Axum `Sse<...>` | `openAIAdapter()` |
@@ -134,7 +136,7 @@ Component Library     System Prompt        LLM Backend
                                                 |
                                                 | streams OpenUI Lang
                                                 v
-Live UI          <--  Parser           <--  streamProtocol Adapter
+Live UI          <--  Parser           <--  stream adapter
 (React)               (@openuidev/             (openAIAdapter, openAIReadableStreamAdapter,
                        react-lang)              langGraphAdapter, openAIResponsesAdapter, ...)
 ```
@@ -148,18 +150,18 @@ Define components with Zod schemas + React renderers, assemble them into a libra
 | `@openuidev/lang-core` | Framework-agnostic substrate: parser, validation, prompt generation |
 | `@openuidev/react-lang` | React binding: `defineComponent`, `createLibrary`, `Renderer` |
 | `@openuidev/react-headless` | State: `ChatProvider`, streaming adapters, message formats (Zustand) |
-| `@openuidev/react-ui` | UI: `FullScreen` / `Copilot` / `BottomTray` layouts, 30+ built-in components, theming |
+| `@openuidev/react-ui` | UI: the `AgentInterface` chat surface, 30+ built-in components, theming |
 | `@openuidev/cli` | CLI: scaffold apps, generate system prompts |
 
 ---
 
 ## Supported agent platforms
 
-`.agents/skills/` is the cross-tool standard directory, and it is the canonical source of truth. `scripts/sync-platforms.{sh,ps1}` mirrors that content to each tool's own directory so the same skill is available across:
+The canonical files live under `skills/`. `scripts/sync-platforms.{sh,ps1}` copies them to `.agents/skills/` and each tool's own directory so the same skill is available across:
 
 Claude Code, Cursor, Gemini CLI, Kiro, Codex CLI, CodeBuddy, Continue, Factory, OpenCode, Pi, Mastra.
 
-> Note: not every tool reads a `skills/` folder. Kiro uses `.kiro/steering/` and Continue uses `.continue/rules/`, so the sync adapts the content into each tool's actual convention rather than assuming a uniform `skills/` path.
+> Note: not every tool reads a `skills/` folder. Kiro uses `.kiro/steering/` and Continue uses `.continue/rules/`, and both files are maintained separately.
 
 ---
 

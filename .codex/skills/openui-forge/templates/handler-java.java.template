@@ -6,7 +6,7 @@
 //
 // The frontend expects OpenAI-compatible SSE streaming at POST /api/chat:
 //   Content-Type: text/event-stream, lines "data: {json}\n\n", terminated by "data: [DONE]".
-// Pair it with streamProtocol={openAIAdapter()} on the React side.
+// Pair it with streamAdapter: openAIAdapter() on the React side.
 //
 // -------------------------------------------------------------------------
 // Maven (pom.xml) — key bits:

@@ -173,20 +173,20 @@ if ($routeFiles) {
 
 # ── Check 7: Frontend page ──────────────────────────────────────────────────
 
-$pageHits = Safe-SelectString -Pattern "(FullScreen|Copilot|ChatProvider)" -Path "."
+$pageHits = Safe-SelectString -Pattern "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)" -Path "."
 
 if ($pageHits) {
     $pageFile = ($pageHits | Select-Object -First 1).Path
     $pageRel = Relative-Path $pageFile
     $pageContent = Get-Content $pageFile -Raw -ErrorAction SilentlyContinue
     $comps = @()
-    foreach ($comp in @("FullScreen","Copilot","ChatProvider")) {
+    foreach ($comp in @("AgentInterface","FullScreen","Copilot","ChatProvider","Renderer")) {
         if ($pageContent -match $comp) { $comps += $comp }
     }
     $compStr = $comps -join ", "
     Pass "Frontend page found at $pageRel (uses: $compStr)"
 } else {
-    Fail "No frontend page with FullScreen, Copilot, or ChatProvider found"
+    Fail "No OpenUI chat page or react-lang Renderer import found"
 }
 
 # ── Check 8: CSS imports ────────────────────────────────────────────────────

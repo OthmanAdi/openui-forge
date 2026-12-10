@@ -85,10 +85,10 @@ if [[ -n "$route_hit" ]]; then
     backend_path=$(json_str "$route_hit")
 fi
 
-# ── 11. Frontend page with FullScreen / Copilot / ChatProvider ──────────────
+# ── 11. Frontend page with AgentInterface or legacy chat components ──────────────
 
 has_frontend_page=false
-page_hit=$(sgrep -lE "(FullScreen|Copilot|ChatProvider)" --include="*.tsx" --include="*.jsx" --include="*.ts" --include="*.js" . \
+page_hit=$(sgrep -lE "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)" --include="*.tsx" --include="*.jsx" --include="*.ts" --include="*.js" . \
     | grep -v node_modules | head -n1 || true)
 if [[ -n "$page_hit" ]]; then
     has_frontend_page=true

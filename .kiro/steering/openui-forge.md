@@ -8,4 +8,4 @@ This repo is **openui-forge**, a cross-IDE agent skill for [OpenUI](https://www.
 
 Commands: `/openui`, `/openui:scaffold`, `/openui:component`, `/openui:integrate`, `/openui:prompt`, `/openui:validate`.
 
-Rule of thumb: match the frontend `streamProtocol` to the backend body. SSE pairs with `openAIAdapter()`; NDJSON pairs with `openAIReadableStreamAdapter()`.
+Rule of thumb: match the frontend `streamAdapter` to the backend body. SSE pairs with `openAIAdapter()`; NDJSON pairs with `openAIReadableStreamAdapter()`.

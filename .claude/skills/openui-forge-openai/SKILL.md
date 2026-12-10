@@ -57,23 +57,23 @@ import "@openuidev/react-ui/components.css";
 4. Create the frontend page (Step 5 below)
 5. Run `npm run dev` and test
 
+Generate the prompt under **System Prompt Generation** before starting the server.
+
 ## Full Code
 
 ### Backend: `app/api/chat/route.ts`
 
 ```typescript
-import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import OpenAI from "openai";
 
 const client = new OpenAI();
 
+const systemPrompt = readFileSync(join(process.cwd(), "src/generated/system-prompt.txt"), "utf8");
+
 export async function POST(req: Request) {
   const { messages } = await req.json();
-
-  const systemPrompt = openuiChatLibrary.prompt({
-    preamble: "You are a helpful assistant that generates interactive UIs.",
-    additionalRules: ["Always use Stack as root when combining multiple components."],
-  });
 
   const response = await client.chat.completions.create({
     model: process.env.OPENAI_MODEL ?? "gpt-5.5",
@@ -93,22 +93,18 @@ export async function POST(req: Request) {
 
 ```tsx
 "use client";
-import { FullScreen } from "@openuidev/react-ui";
+
+import { AgentInterface, fetchLLM, openAIReadableStreamAdapter, openAIMessageFormat } from "@openuidev/react-ui";
 import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
-import {
-  openAIReadableStreamAdapter,
-  openAIMessageFormat,
-} from "@openuidev/react-headless";
+
+const llm = fetchLLM({
+  url: "/api/chat",
+  streamAdapter: openAIReadableStreamAdapter(),
+  messageFormat: openAIMessageFormat,
+});
 
 export default function ChatPage() {
-  return (
-    <FullScreen
-      componentLibrary={openuiChatLibrary}
-      streamProtocol={openAIReadableStreamAdapter()}
-      messageFormat={openAIMessageFormat}
-      apiUrl="/api/chat"
-    />
-  );
+  return <AgentInterface llm={llm} componentLibrary={openuiChatLibrary} />;
 }
 ```
 
@@ -116,7 +112,7 @@ export default function ChatPage() {
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const MyCard = defineComponent({
   name: "MyCard",
@@ -134,11 +130,17 @@ export const MyCard = defineComponent({
 });
 ```
 
-Add to a custom library with `createLibrary([MyCard, ...others])` or use the built-in `openuiLibrary`.
+Add to a custom library with `createLibrary({ components: [MyCard, ...others] })` or use the built-in `openuiLibrary`.
 
 ## System Prompt Generation
 
-For runtime generation (used in the route above), call `library.prompt()`. For a static file:
+For the built-in chat library used above, create `src/lib/library.ts`:
+
+```typescript
+export { openuiChatLibrary as library, openuiChatPromptOptions as promptOptions } from "@openuidev/react-ui/genui-lib";
+```
+
+Generate the file the route reads:
 
 ```bash
 npx @openuidev/cli generate ./src/lib/library.ts --out src/generated/system-prompt.txt
@@ -149,8 +151,8 @@ npx @openuidev/cli generate ./src/lib/library.ts --out src/generated/system-prom
 - [ ] `OPENAI_API_KEY` is set in `.env.local`
 - [ ] CSS import present in root layout
 - [ ] API route returns `response.toReadableStream()` with `application/x-ndjson` content type
-- [ ] Frontend uses `streamProtocol={openAIReadableStreamAdapter()}` and `openAIMessageFormat`
-- [ ] `componentLibrary={openuiChatLibrary}` prop passed to `FullScreen`
+- [ ] Frontend uses `streamAdapter: openAIReadableStreamAdapter()` and `openAIMessageFormat`
+- [ ] `componentLibrary={openuiChatLibrary}` prop passed to `AgentInterface`
 - [ ] React >= 18.3.1 installed (peer accepts `^18.3.1 || ^19.0.0`)
 
 ## Error Patterns
@@ -159,7 +161,7 @@ npx @openuidev/cli generate ./src/lib/library.ts --out src/generated/system-prom
 |-------|-------|-----|
 | 401 from OpenAI | Missing or invalid API key | Set `OPENAI_API_KEY` in `.env.local` |
 | Stream hangs | Missing `toReadableStream()` call | Ensure `stream: true` and return `response.toReadableStream()` |
-| Components render as text | Library not passed to FullScreen | Add `componentLibrary={openuiChatLibrary}` prop |
+| Components render as text | Library not passed to AgentInterface | Add `componentLibrary={openuiChatLibrary}` prop |
 | Blank screen | CSS not imported | Add `@openuidev/react-ui/components.css` to root layout |
-| Nothing renders, no error | Wrong prop name (`adapter` is silently ignored) | Rename to `streamProtocol` and call the adapter as a function: `streamProtocol={openAIReadableStreamAdapter()}` |
+| Nothing renders, no error | Wrong prop name (`adapter` is silently ignored) | Set the transport option on `fetchLLM`: `streamAdapter: openAIReadableStreamAdapter()` |
 | Partial render then stop | Model finished mid-output | Check token limits, increase `max_tokens` if needed |

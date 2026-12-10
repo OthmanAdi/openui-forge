@@ -52,14 +52,16 @@ Live UI          <-- lang-core       <-- Adapter
 | `@openuidev/vue-lang` | Vue 3 binding on the same lang-core substrate (peer `vue >=3.5.0`) |
 | `@openuidev/svelte-lang` | Svelte 5 binding on the same lang-core substrate (peer `svelte >=5.0.0`) |
 | `@openuidev/react-headless` | State: ChatProvider, streaming adapters, message formats (Zustand) |
-| `@openuidev/react-ui` | UI: FullScreen/Copilot/BottomTray layouts, 30+ built-in components, theming |
+| `@openuidev/react-ui` | UI: AgentInterface chat surface, 30+ built-in components, theming |
 | `@openuidev/cli` | CLI: scaffold apps, generate system prompts |
+
+The React examples target `@openuidev/react-ui` and `@openuidev/react-headless` 0.20.3 with `@openuidev/react-lang` 1.3.0. On existing projects, check the installed versions before changing the chat surface.
 
 ## Prerequisites
 
 - Node.js >= 22 (24 LTS recommended)
 - React 18.3.1 or newer (peer dep is `^18.3.1 || ^19.0.0`; 19+ recommended). `react-dom` peer is `^18.0.0 || ^19.0.0`.
-- `@openuidev/react-lang` does NOT depend on `react-dom`; it needs `zod` (`^3.25.0 || ^4.0.0`) and has an optional peer `@modelcontextprotocol/sdk` (>=1.0.0, only for MCP features).
+- `@openuidev/react-lang` declares `react-dom` and `react-native` as optional peers. It requires `zod` (`^3.25.0 || ^4.0.0`) and has an optional peer `@modelcontextprotocol/sdk` (>=1.0.0, only for MCP features).
 - One LLM provider configured (OpenAI, Anthropic, or other)
 - For non-JS backends: `npx @openuidev/cli` to pre-generate system prompt as .txt file
 
@@ -120,7 +122,7 @@ Existing project detected?
         2. npx @openuidev/cli generate ./src/lib/library.ts --out system-prompt.txt
         3. Copy system-prompt.txt to backend service
         4. Use template from templates/handler-{python|go|rust|ruby} for backend
-        5. Configure frontend apiUrl to point to backend
+        5. Configure frontend fetchLLM URL to point to backend
 ```
 
 ### /openui:component
@@ -135,7 +137,7 @@ Create a new component with Zod schema and React renderer.
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const ${NAME} = defineComponent({
   name: "${NAME}",
@@ -155,6 +157,7 @@ export const ${NAME} = defineComponent({
 **Component Design Rules (CRITICAL for LLM generation quality):**
 
 - `.describe()` on EVERY Zod prop — this is the LLM's only documentation
+- Give each component its own `z.object(fields)` instance. You can share the field definitions. With `react-lang` 1.3.0, reusing the same props object for two components leaves only the last name in `library.toJSONSchema().$defs`, even though the prompt lists both. The parser reports `unknown-component` for the missing name.
 - Flat schemas — avoid nesting deeper than 2 levels
 - Specific types — `z.enum(["sm","md","lg"])` over `z.string()`
 - Under 30 components in one library — more = more prompt tokens = worse output
@@ -186,25 +189,25 @@ OpenAI SDK (Chat Completions)
   Stream format:    NDJSON (response.toReadableStream())
 
 Anthropic SDK (Claude)
-  Frontend adapter: openAIReadableStreamAdapter()
+  Frontend adapter: openAIAdapter()
   Frontend format:  openAIMessageFormat
   Template:         templates/api-route-anthropic.ts.template
   Install:          npm install @anthropic-ai/sdk
-  Note:             Backend converts Anthropic events --> OpenAI NDJSON
+  Note:             Backend converts Anthropic events --> OpenAI SSE
 
 Vercel AI SDK
-  Frontend adapter: (native — uses useChat or processMessage)
+  Frontend adapter: (native — uses useChat + Renderer)
   Frontend format:  (native)
   Template:         templates/api-route-vercel-ai.ts.template
   Install:          npm install ai @ai-sdk/openai
   Note:             Uses streamText + toUIMessageStreamResponse()
 
 LangChain / LangGraph
-  Frontend adapter: openAIReadableStreamAdapter()
+  Frontend adapter: openAIAdapter()
   Frontend format:  openAIMessageFormat
   Template:         templates/api-route-langchain.ts.template
   Install:          npm install @langchain/openai @langchain/core
-  Note:             Converts LangChain stream chunks --> OpenAI NDJSON
+  Note:             Converts LangChain stream chunks --> OpenAI SSE
 
 
 NON-JAVASCRIPT BACKENDS
@@ -246,7 +249,7 @@ Ruby (Rails)
 
 Run /openui:validate to verify the full integration.
 
-**CRITICAL RULE:** Backend stream format and frontend `streamProtocol` must match. SSE backends (`data: {json}\n\n`) pair with `openAIAdapter()`. NDJSON backends (one raw JSON per line) pair with `openAIReadableStreamAdapter()`.
+**CRITICAL RULE:** Backend stream format and frontend `streamAdapter` must match. SSE backends (`data: {json}\n\n`) pair with `openAIAdapter()`. NDJSON backends (one raw JSON per line) pair with `openAIReadableStreamAdapter()`.
 
 **OpenAI-compatible providers:** the OpenAI client honors a `OPENAI_BASE_URL` env var (this is the exact name; the old `OPENAI_API_BASE` was removed in openai v6 / v2), so the same code paths drive Gemini, OpenRouter, xAI, DeepSeek, and most other OpenAI-compatible endpoints. Add `OPENAI_BASE_URL=https://...` to `.env` and the existing OpenAI SDK call routes there instead. Parity is partial: base-URL routing covers Chat Completions, not the full OpenAI API surface, and some providers diverge on edge fields. See **Provider routing (OPENAI_BASE_URL)** below for exact base URLs per provider.
 
@@ -309,7 +312,7 @@ For JSON Schema output (useful for structured generation):
 npx @openuidev/cli generate ./src/lib/library.ts --json-schema --out src/generated/schema.json
 ```
 
-**Approach 2 — Runtime (JS backends that import the library):**
+**Approach 2 — Runtime (JS environments that can load the component library):**
 
 ```typescript
 import { myLibrary } from "./lib/library";
@@ -346,9 +349,9 @@ Full validation pipeline.
 | 4 | Zod .describe() on all props | AST check or grep | Add `.describe("...")` to every Zod field |
 | 5 | System prompt exists | find `**/system-prompt.txt` | Run /openui:prompt |
 | 6 | Backend route exists | find `**/api/chat/route.ts` or similar | Run /openui:integrate |
-| 7 | Frontend page exists | find FullScreen/Copilot/ChatProvider usage | Use page template |
+| 7 | Frontend page exists | find AgentInterface or ChatProvider usage | Use page template |
 | 8 | CSS import present | grep for `@openuidev/react-ui/index.css` (or `components.css`/`defaults.css`) | Add `@openuidev/react-ui/index.css` (full stylesheet) to root layout |
-| 9 | streamProtocol matches backend | SSE backend -> `openAIAdapter()`; NDJSON backend -> `openAIReadableStreamAdapter()` | See integration matrix |
+| 9 | streamAdapter matches backend | SSE backend -> `openAIAdapter()`; NDJSON backend -> `openAIReadableStreamAdapter()` | See integration matrix |
 | 10 | CORS headers (if cross-origin) | check backend response headers | Add CORS middleware |
 
 **Output:** Checklist with PASS/FAIL for each check. Fix suggestions for failures.
@@ -381,14 +384,14 @@ s1 = Series("Revenue", [10, 20, 30])  # Forward references OK (hoisted)
 |-------|-------|-----|
 | React peer warning | OpenUI requires React >= 18.3.1 | `npm i react@latest react-dom@latest` |
 | Components not rendering | Missing CSS import | Add `@openuidev/react-ui/index.css` (full stylesheet) to root layout |
-| Stream hangs / no output | Wrong streamProtocol for backend format | SSE -> `openAIAdapter()`; NDJSON -> `openAIReadableStreamAdapter()` |
-| Props silently ignored on FullScreen | Using `adapter=` instead of `streamProtocol=` | Rename prop to `streamProtocol` and call the adapter as a function |
+| Stream hangs / no output | Wrong streamAdapter for backend format | SSE -> `openAIAdapter()`; NDJSON -> `openAIReadableStreamAdapter()` |
+| Props silently ignored on AgentInterface | Using `adapter=` instead of `streamAdapter=` | Set `streamAdapter` inside `fetchLLM({ url, streamAdapter, messageFormat })` |
 | Hallucinated components | LLM outputs components not in library | Reduce count, improve descriptions. Renderer warns gracefully. |
 | Props type mismatch | LLM sends wrong types | Add `.describe()` with clear type hints |
 | CORS blocked | Backend on different origin | Add CORS headers to backend |
 | Blank screen | System prompt not loaded | Verify path, check API route loads it |
 | Partial renders then stop | NDJSON format mismatch | Ensure each line is valid JSON, final chunk has finish_reason:stop |
-| Components render as text | Renderer not connected to library | Pass componentLibrary prop to FullScreen/ChatProvider |
+| Components render as text | Renderer not connected to library | Pass componentLibrary prop to AgentInterface |
 | Prompt too large | Too many components | Keep under 30 components, remove unused ones |
 
 ---

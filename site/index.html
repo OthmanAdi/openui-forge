@@ -113,7 +113,7 @@
               <th>Stack</th>
               <th>Language</th>
               <th>Backend stream</th>
-              <th>Frontend <code>streamProtocol</code></th>
+              <th>Frontend <code>streamAdapter</code></th>
             </tr>
           </thead>
           <tbody>
@@ -133,13 +133,13 @@
               <td><span class="stack-name">LangChain · LangGraph</span></td>
               <td><span class="stack-lang">TypeScript</span></td>
               <td>SSE (chunks converted)</td>
-              <td><code>openAIAdapter()</code> · <code>langGraphAdapter()</code></td>
+              <td><code>openAIAdapter()</code></td>
             </tr>
             <tr>
               <td><span class="stack-name">Vercel AI SDK</span></td>
               <td><span class="stack-lang">TypeScript</span></td>
               <td>Native UI message stream</td>
-              <td>native <code>processMessage</code></td>
+              <td><code>useChat</code> + <code>Renderer</code></td>
             </tr>
             <tr>
               <td><span class="stack-name">Python · FastAPI</span></td>

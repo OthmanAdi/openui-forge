@@ -204,22 +204,18 @@ return [
 
 ```tsx
 "use client";
-import { FullScreen } from "@openuidev/react-ui";
+
+import { AgentInterface, fetchLLM, openAIAdapter, openAIMessageFormat } from "@openuidev/react-ui";
 import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
-import {
-  openAIAdapter,
-  openAIMessageFormat,
-} from "@openuidev/react-headless";
+
+const llm = fetchLLM({
+  url: "http://localhost:8000/api/chat",
+  streamAdapter: openAIAdapter(),
+  messageFormat: openAIMessageFormat,
+});
 
 export default function ChatPage() {
-  return (
-    <FullScreen
-      componentLibrary={openuiChatLibrary}
-      streamProtocol={openAIAdapter()}
-      messageFormat={openAIMessageFormat}
-      apiUrl="http://localhost:8000/api/chat"
-    />
-  );
+  return <AgentInterface llm={llm} componentLibrary={openuiChatLibrary} />;
 }
 ```
 
@@ -243,9 +239,9 @@ npx @openuidev/cli generate ./src/lib/library.ts --out backend/storage/app/syste
 - [ ] `config/cors.php` `allowed_origins` lists the frontend origin (not `*`)
 - [ ] Response streams SSE directly from OpenAI API (passthrough via `response()->stream()`)
 - [ ] `X-Accel-Buffering: no` header is set so nginx/FastCGI does not buffer the stream
-- [ ] Frontend `apiUrl` points to `http://localhost:8000/api/chat`
-- [ ] Frontend uses `streamProtocol={openAIAdapter()}` and `openAIMessageFormat`
-- [ ] `componentLibrary={openuiChatLibrary}` prop passed to `FullScreen`
+- [ ] Frontend `fetchLLM.url` points to `http://localhost:8000/api/chat`
+- [ ] Frontend uses `streamAdapter: openAIAdapter()` and `openAIMessageFormat`
+- [ ] `componentLibrary={openuiChatLibrary}` prop passed to `AgentInterface`
 - [ ] CSS import in root layout (`@openuidev/react-ui/components.css`)
 
 ## Error Patterns

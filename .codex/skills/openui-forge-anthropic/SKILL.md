@@ -1,13 +1,13 @@
 ---
 name: openui-forge-anthropic
-description: OpenUI generative UI with Anthropic Claude SDK backend. Stream conversion to OpenAI NDJSON format.
+description: OpenUI generative UI with Anthropic Claude SDK backend. Stream conversion to OpenAI-compatible SSE.
 version: 1.2.0
 author: OthmanAdi
 ---
 
 # OpenUI Forge — Anthropic
 
-Build generative UI apps with OpenUI + Anthropic Claude. Converts Anthropic streaming events to OpenAI-compatible NDJSON.
+Build generative UI apps with OpenUI + Anthropic Claude. Converts Anthropic streaming events to OpenAI-compatible SSE.
 
 ## Activation Triggers
 
@@ -33,6 +33,8 @@ import "@openuidev/react-ui/components.css";
 3. Create the API route and frontend page below
 4. Run `npm run dev` and test
 
+Generate the prompt under **System Prompt Generation** before starting the server.
+
 ## Full Code
 
 ### Backend: `app/api/chat/route.ts`
@@ -40,18 +42,16 @@ import "@openuidev/react-ui/components.css";
 The backend streams from Anthropic and converts each event into OpenAI-compatible SSE chunks that `openAIAdapter()` expects (`data: {json}\n\n` lines, terminated by `data: [DONE]`).
 
 ```typescript
-import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 
 const client = new Anthropic();
 
+const systemPrompt = readFileSync(join(process.cwd(), "src/generated/system-prompt.txt"), "utf8");
+
 export async function POST(req: Request) {
   const { messages } = await req.json();
-
-  const systemPrompt = openuiChatLibrary.prompt({
-    preamble: "You are a helpful assistant that generates interactive UIs.",
-    additionalRules: ["Always use Stack as root when combining multiple components."],
-  });
 
   // ANTHROPIC_MODEL alternatives: claude-opus-4-8, claude-haiku-4-5, claude-fable-5
   const stream = client.messages.stream({
@@ -107,22 +107,18 @@ export async function POST(req: Request) {
 
 ```tsx
 "use client";
-import { FullScreen } from "@openuidev/react-ui";
+
+import { AgentInterface, fetchLLM, openAIAdapter, openAIMessageFormat } from "@openuidev/react-ui";
 import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
-import {
-  openAIAdapter,
-  openAIMessageFormat,
-} from "@openuidev/react-headless";
+
+const llm = fetchLLM({
+  url: "/api/chat",
+  streamAdapter: openAIAdapter(),
+  messageFormat: openAIMessageFormat,
+});
 
 export default function ChatPage() {
-  return (
-    <FullScreen
-      componentLibrary={openuiChatLibrary}
-      streamProtocol={openAIAdapter()}
-      messageFormat={openAIMessageFormat}
-      apiUrl="/api/chat"
-    />
-  );
+  return <AgentInterface llm={llm} componentLibrary={openuiChatLibrary} />;
 }
 ```
 
@@ -132,7 +128,7 @@ export default function ChatPage() {
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const StatusCard = defineComponent({
   name: "StatusCard",
@@ -155,11 +151,18 @@ export const StatusCard = defineComponent({
 
 ## System Prompt Generation
 
+For the built-in chat library used above, create `src/lib/library.ts`:
+
+```typescript
+export { openuiChatLibrary as library, openuiChatPromptOptions as promptOptions } from "@openuidev/react-ui/genui-lib";
+```
+
+Generate the file the route reads:
+
 ```bash
 npx @openuidev/cli generate ./src/lib/library.ts --out src/generated/system-prompt.txt
 ```
 
-Or at runtime: `openuiChatLibrary.prompt({ preamble: "...", additionalRules: [...] })`.
 
 ## Validation Checklist
 
@@ -167,8 +170,8 @@ Or at runtime: `openuiChatLibrary.prompt({ preamble: "...", additionalRules: [..
 - [ ] CSS import present in root layout
 - [ ] Backend converts Anthropic `content_block_delta` events to OpenAI-compatible SSE chunks
 - [ ] Final chunk has `finish_reason: "stop"` and ends with `data: [DONE]`
-- [ ] Frontend uses `streamProtocol={openAIAdapter()}` and `openAIMessageFormat`
-- [ ] `componentLibrary={openuiChatLibrary}` prop passed to `FullScreen`
+- [ ] Frontend uses `streamAdapter: openAIAdapter()` and `openAIMessageFormat`
+- [ ] `componentLibrary={openuiChatLibrary}` prop passed to `AgentInterface`
 
 ## Error Patterns
 
@@ -177,6 +180,6 @@ Or at runtime: `openuiChatLibrary.prompt({ preamble: "...", additionalRules: [..
 | 401 from Anthropic | Missing or invalid API key | Set `ANTHROPIC_API_KEY` in `.env.local` |
 | Stream hangs | Missing `[DONE]` sentinel or `controller.close()` | Ensure final chunk and `[DONE]` are sent |
 | Garbled output | Not wrapping in `data: ...` SSE format | Each chunk must be `data: {json}\n\n` |
-| Components render as text | Library not passed to FullScreen | Add `componentLibrary={openuiChatLibrary}` prop |
-| Nothing renders, no error | Used `openAIReadableStreamAdapter()` (NDJSON) on SSE stream, or `adapter=` prop (silently ignored) | Use `streamProtocol={openAIAdapter()}` |
+| Components render as text | Library not passed to AgentInterface | Add `componentLibrary={openuiChatLibrary}` prop |
+| Nothing renders, no error | Used `openAIReadableStreamAdapter()` (NDJSON) on SSE stream, or `adapter=` prop (silently ignored) | Use `streamAdapter: openAIAdapter()` |
 | `max_tokens` required | Anthropic API requires explicit max_tokens | Always set `max_tokens` (e.g., 4096) |

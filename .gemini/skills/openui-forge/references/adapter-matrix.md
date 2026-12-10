@@ -26,12 +26,9 @@ data: {"type":"TEXT_MESSAGE_END","messageId":"msg_1"}\n\n
 
 **Usage:**
 ```tsx
-import { agUIAdapter } from "@openuidev/react-headless";
+import { fetchLLM, agUIAdapter } from "@openuidev/react-headless";
 
-<ChatProvider
-  adapter={agUIAdapter()}
-  // ...
-/>
+const llm = fetchLLM({ url: "/api/chat", streamAdapter: agUIAdapter() });
 ```
 
 ---
@@ -58,12 +55,9 @@ data: [DONE]
 
 **Usage:**
 ```tsx
-import { openAIAdapter } from "@openuidev/react-headless";
+import { fetchLLM, openAIAdapter } from "@openuidev/react-headless";
 
-<ChatProvider
-  streamProtocol={openAIAdapter()}
-  // ...
-/>
+const llm = fetchLLM({ url: "/api/chat", streamAdapter: openAIAdapter() });
 ```
 
 ---
@@ -98,12 +92,9 @@ data: {"id":"resp_abc","status":"completed"}
 
 **Usage:**
 ```tsx
-import { openAIResponsesAdapter } from "@openuidev/react-headless";
+import { fetchLLM, openAIResponsesAdapter } from "@openuidev/react-headless";
 
-<ChatProvider
-  streamProtocol={openAIResponsesAdapter()}
-  // ...
-/>
+const llm = fetchLLM({ url: "/api/chat", streamAdapter: openAIResponsesAdapter() });
 ```
 
 ---
@@ -132,12 +123,9 @@ Note: the bundled non-JS handler templates (Python, Go, Rust, C#, Java, Ruby, PH
 
 **Usage:**
 ```tsx
-import { openAIReadableStreamAdapter } from "@openuidev/react-headless";
+import { fetchLLM, openAIReadableStreamAdapter } from "@openuidev/react-headless";
 
-<ChatProvider
-  streamProtocol={openAIReadableStreamAdapter()}
-  // ...
-/>
+const llm = fetchLLM({ url: "/api/chat", streamAdapter: openAIReadableStreamAdapter() });
 ```
 
 **NDJSON format reference:** Each line must be a valid JSON object matching the OpenAI Chat Completion chunk schema:
@@ -221,13 +209,10 @@ const myCustomAdapter: StreamProtocolAdapter = {
 };
 ```
 
-Pass the custom adapter to ChatProvider:
+Configure the transport with the custom adapter:
 
 ```tsx
-<ChatProvider
-  adapter={myCustomAdapter}
-  // ...
-/>
+const llm = fetchLLM({ url: "/api/chat", streamAdapter: myCustomAdapter });
 ```
 
 ---
@@ -273,12 +258,9 @@ Converts between OpenUI messages and OpenAI Chat Completions messages.
 
 **Usage:**
 ```tsx
-import { openAIMessageFormat } from "@openuidev/react-headless";
+import { fetchLLM, openAIAdapter, openAIMessageFormat } from "@openuidev/react-headless";
 
-<ChatProvider
-  messageFormat={openAIMessageFormat}
-  // ...
-/>
+const llm = fetchLLM({ url: "/api/chat", streamAdapter: openAIAdapter(), messageFormat: openAIMessageFormat });
 ```
 
 **When to use:** Use with any backend that expects OpenAI Chat Completions message format (the vast majority of backends).
@@ -306,29 +288,7 @@ Converts between OpenUI messages and OpenAI Responses API conversation items.
 
 ### Custom Message Format
 
-Implement the `MessageFormat` interface for custom message structures:
-
-```typescript
-import type { MessageFormat, UIMessage } from "@openuidev/react-headless";
-
-const myMessageFormat: MessageFormat = {
-  toApi(messages: UIMessage[]): unknown[] {
-    return messages.map((msg) => ({
-      sender: msg.role === "user" ? "human" : "ai",
-      text: msg.content,
-      timestamp: Date.now(),
-    }));
-  },
-
-  fromApi(messages: unknown[]): UIMessage[] {
-    return (messages as any[]).map((msg, i) => ({
-      id: `msg_${i}`,
-      role: msg.sender === "human" ? "user" : "assistant",
-      content: msg.text,
-    }));
-  },
-};
-```
+Implement `toApi(messages: Message[]): unknown` for the request body and `fromApi(data: unknown): Message[]` for stored messages. Import both types from `@openuidev/react-headless`. Validate incoming records in `fromApi` before assigning their role and content.
 
 ---
 
@@ -342,11 +302,11 @@ Use this table to select the correct adapter and message format for your backend
 | **OpenAI SDK (Node.js)** — raw SSE passthrough | `openAIAdapter()` | `openAIMessageFormat` | When piping the raw SSE response body directly. |
 | **OpenAI Responses API** | `openAIResponsesAdapter()` | `openAIConversationMessageFormat` | Newer Responses API with named SSE events. |
 | **Anthropic SDK (Node.js)** | `openAIAdapter()` | `openAIMessageFormat` | Backend converts Anthropic events to OpenAI-compatible SSE (`data: {json}\n\n` + `data: [DONE]`). |
-| **Vercel AI SDK** | Native (uses `processMessage` returning `response.body`) | Native | Vercel AI SDK has built-in OpenUI support via `toUIMessageStreamResponse()`. |
+| **Vercel AI SDK** | AI SDK `useChat` + OpenUI `Renderer` | Native | Vercel AI SDK has built-in OpenUI support via `toUIMessageStreamResponse()`. |
 | **LangChain / LangGraph (Node.js)** | `openAIAdapter()` (or `langGraphAdapter()` for native LangGraph events) | `openAIMessageFormat` (or `langGraphMessageFormat`) | Backend converts LangChain stream chunks to OpenAI-compatible SSE. |
-| **Python (FastAPI / Flask)** | `openAIAdapter()` | `openAIMessageFormat` | Backend streams SSE via `StreamingResponse` with `media_type="text/event-stream"`. See `backend-patterns.md`. |
-| **Go (net/http)** | `openAIAdapter()` | `openAIMessageFormat` | Backend forwards OpenAI SSE (`Content-Type: text/event-stream`). See `backend-patterns.md`. |
-| **Rust (Axum)** | `openAIAdapter()` | `openAIMessageFormat` | Backend streams via Axum's `Sse<...>` response. See `backend-patterns.md`. |
+| **Python (FastAPI / Flask)** | `openAIAdapter()` | `openAIMessageFormat` | Backend streams SSE via `StreamingResponse` with `media_type="text/event-stream"`. See the bundled handler template. |
+| **Go (net/http)** | `openAIAdapter()` | `openAIMessageFormat` | Backend forwards OpenAI SSE (`Content-Type: text/event-stream`). See the bundled handler template. |
+| **Rust (Axum)** | `openAIAdapter()` | `openAIMessageFormat` | Backend streams via Axum's `Sse<...>` response. See the bundled handler template. |
 | **AG-UI native server** | `agUIAdapter()` | `identityMessageFormat` | When using the AG-UI server SDK or any AG-UI-emitting backend. |
 | **LangGraph native** | `langGraphAdapter()` | `langGraphMessageFormat` | When streaming directly from a LangGraph runtime (no SSE conversion). |
 
@@ -361,37 +321,23 @@ Use this table to select the correct adapter and message format for your backend
 
 ## Full Frontend Wiring Example
 
-Putting it all together with a custom Python backend:
+For the NDJSON Python example in `backend-patterns.md`:
 
 ```tsx
 "use client";
 
-import { ChatProvider, openAIReadableStreamAdapter, openAIMessageFormat } from "@openuidev/react-headless";
-import { FullScreen } from "@openuidev/react-ui";
+import { AgentInterface, fetchLLM, openAIReadableStreamAdapter, openAIMessageFormat } from "@openuidev/react-ui";
 import { myLibrary } from "@/lib/library";
 
+const llm = fetchLLM({
+  url: "http://localhost:8000/api/chat",
+  streamAdapter: openAIReadableStreamAdapter(),
+  messageFormat: openAIMessageFormat,
+});
+
 export default function ChatPage() {
-  return (
-    <ChatProvider
-      apiUrl="http://localhost:8000/api/chat"
-      streamProtocol={openAIReadableStreamAdapter()}
-      messageFormat={openAIMessageFormat}
-      componentLibrary={myLibrary}
-    >
-      <FullScreen />
-    </ChatProvider>
-  );
+  return <AgentInterface llm={llm} componentLibrary={myLibrary} />;
 }
 ```
 
-Key properties on `ChatProvider`:
-
-| Prop | Required | Description |
-|------|----------|-------------|
-| `apiUrl` | One of `apiUrl` / `processMessage` | URL of the backend chat endpoint |
-| `processMessage` | One of `apiUrl` / `processMessage` | Async function that returns a `Response` (gives full control over fetch) |
-| `streamProtocol` | No (but practically required) | Streaming protocol adapter, **called as a function** (e.g. `openAIAdapter()`) |
-| `messageFormat` | No (defaults to identity) | Message format converter for conversation history |
-| `componentLibrary` | No | The library created with `createLibrary`; required for GenUI rendering |
-
-> Common pitfall: the prop is `streamProtocol`, **not** `adapter`. An `adapter` prop is silently ignored. Adapters are factory functions and must be called: `streamProtocol={openAIAdapter()}` not `streamProtocol={openAIAdapter}`.
+The Python handler template emits SSE. Use `openAIAdapter()` for that handler.

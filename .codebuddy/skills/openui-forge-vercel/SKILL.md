@@ -25,9 +25,8 @@ Build generative UI apps with OpenUI + Vercel AI SDK. Native streaming with `str
 
 1. Install dependencies:
 ```bash
-npm install @openuidev/react-ui @openuidev/react-lang lucide-react zod ai @ai-sdk/openai @ai-sdk/react
+npm install @openuidev/react-ui @openuidev/react-lang lucide-react zod ai@^6 @ai-sdk/openai@^3 @ai-sdk/react@^3
 ```
-Pin to the AI SDK v6 line: `ai@^6`, `@ai-sdk/openai@^3`, `@ai-sdk/react@^3`.
 2. Add the CSS import to `app/layout.tsx`:
 ```tsx
 import "@openuidev/react-ui/components.css";
@@ -35,22 +34,22 @@ import "@openuidev/react-ui/components.css";
 3. Create the API route and frontend page below
 4. Run `npm run dev` and test
 
+Generate the prompt under **System Prompt Generation** before starting the server.
+
 ## Full Code
 
 ### Backend: `app/api/chat/route.ts`
 
 ```typescript
-import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { convertToModelMessages, streamText } from "ai";
 import { openai } from "@ai-sdk/openai";
 
+const systemPrompt = readFileSync(join(process.cwd(), "src/generated/system-prompt.txt"), "utf8");
+
 export async function POST(req: Request) {
   const { messages } = await req.json();
-
-  const systemPrompt = openuiChatLibrary.prompt({
-    preamble: "You are a helpful assistant that generates interactive UIs.",
-    additionalRules: ["Always use Stack as root when combining multiple components."],
-  });
 
   // AI SDK v6: convert the UI message stream into model messages before passing to the model.
   const modelMessages = await convertToModelMessages(messages);
@@ -68,17 +67,16 @@ export async function POST(req: Request) {
 ### Backend with Tools: `app/api/chat/route.ts`
 
 ```typescript
-import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { convertToModelMessages, streamText, tool, stepCountIs } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { z } from "zod";
+import { z } from "zod/v4";
+
+const systemPrompt = readFileSync(join(process.cwd(), "src/generated/system-prompt.txt"), "utf8");
 
 export async function POST(req: Request) {
   const { messages } = await req.json();
-
-  const systemPrompt = openuiChatLibrary.prompt({
-    preamble: "You are a helpful assistant that generates interactive UIs. Use tools to fetch data before rendering.",
-  });
 
   // AI SDK v6: convert the UI message stream into model messages before passing to the model.
   const modelMessages = await convertToModelMessages(messages);
@@ -184,7 +182,7 @@ export default function ChatPage() {
 
 ```tsx
 import { defineComponent } from "@openuidev/react-lang";
-import { z } from "zod";
+import { z } from "zod/v4";
 
 export const WeatherCard = defineComponent({
   name: "WeatherCard",
@@ -206,11 +204,18 @@ export const WeatherCard = defineComponent({
 
 ## System Prompt Generation
 
+For the built-in chat library used above, create `src/lib/library.ts`:
+
+```typescript
+export { openuiChatLibrary as library, openuiChatPromptOptions as promptOptions } from "@openuidev/react-ui/genui-lib";
+```
+
+Generate the file the route reads:
+
 ```bash
 npx @openuidev/cli generate ./src/lib/library.ts --out src/generated/system-prompt.txt
 ```
 
-Or at runtime via `openuiChatLibrary.prompt()` as shown in the route.
 
 ## Validation Checklist
 

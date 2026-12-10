@@ -29,7 +29,7 @@
 | Wire protocol: the frontend expects OpenAI-compatible SSE at POST /api/chat
 | (`data: {json}\n\n` lines terminated by `data: [DONE]`). We forward OpenAI's
 | native SSE stream VERBATIM and flush per chunk. Pair with
-| `streamProtocol={openAIAdapter()}` on the React side.
+| `streamAdapter: openAIAdapter()` on the React side.
 |
 | Why response()->stream() and NOT response()->eventStream():
 |   eventStream() re-frames every yield as a named SSE event and appends its own

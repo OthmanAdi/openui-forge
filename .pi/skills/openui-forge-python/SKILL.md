@@ -7,7 +7,7 @@ author: OthmanAdi
 
 # OpenUI Forge — Python
 
-Build generative UI apps with a React frontend + Python FastAPI backend. Streams OpenAI-compatible NDJSON.
+Build generative UI apps with a React frontend + Python FastAPI backend. Streams OpenAI-compatible server-sent events (SSE).
 
 ## Activation Triggers
 
@@ -142,22 +142,18 @@ async def chat(request: Request):
 
 ```tsx
 "use client";
-import { FullScreen } from "@openuidev/react-ui";
+
+import { AgentInterface, fetchLLM, openAIAdapter, openAIMessageFormat } from "@openuidev/react-ui";
 import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
-import {
-  openAIAdapter,
-  openAIMessageFormat,
-} from "@openuidev/react-headless";
+
+const llm = fetchLLM({
+  url: "http://localhost:8000/api/chat",
+  streamAdapter: openAIAdapter(),
+  messageFormat: openAIMessageFormat,
+});
 
 export default function ChatPage() {
-  return (
-    <FullScreen
-      componentLibrary={openuiChatLibrary}
-      streamProtocol={openAIAdapter()}
-      messageFormat={openAIMessageFormat}
-      apiUrl="http://localhost:8000/api/chat"
-    />
-  );
+  return <AgentInterface llm={llm} componentLibrary={openuiChatLibrary} />;
 }
 ```
 
@@ -179,9 +175,9 @@ Regenerate after every component change.
 - [ ] CORS allows the frontend origin
 - [ ] Backend streams `data: {json}\n\n` lines with OpenAI chunk format
 - [ ] Final chunk has `finish_reason: "stop"` followed by `data: [DONE]`
-- [ ] Frontend `apiUrl` points to the correct backend URL
-- [ ] Frontend uses `streamProtocol={openAIAdapter()}` and `openAIMessageFormat`
-- [ ] `componentLibrary={openuiChatLibrary}` prop passed to `FullScreen`
+- [ ] Frontend `fetchLLM.url` points to the correct backend URL
+- [ ] Frontend uses `streamAdapter: openAIAdapter()` and `openAIMessageFormat`
+- [ ] `componentLibrary={openuiChatLibrary}` prop passed to `AgentInterface`
 - [ ] CSS import in root layout (`@openuidev/react-ui/components.css`)
 - [ ] Run backend: `uvicorn main:app --reload --port 8000`
 

@@ -4,7 +4,7 @@
 // OpenAI's native Server-Sent Events stream VERBATIM to the browser:
 // the upstream already emits `data: {chunk}\n\n` lines terminated by
 // `data: [DONE]`, which is exactly what the React frontend's
-// `streamProtocol={openAIAdapter()}` expects. We never buffer the whole
+// `streamAdapter: openAIAdapter()` expects. We never buffer the whole
 // response — each line is flushed as it arrives.
 //
 // -------------------------------------------------------------------------
