@@ -1,183 +1,105 @@
-<div align="center">
-<img src="media/banner.png" alt="openui-forge" width="100%">
-</div>
+![A dithered forge turning a stream of pixels into a chart and controls](media/banner.png)
 
 # OpenUI Forge
 
-The cross-IDE, multi-stack agent skill for [OpenUI](https://www.openui.com), the Open Standard for Generative UI. Drop OpenUI into any existing codebase, in any LLM provider, in any backend language.
+**Turn model replies into interfaces people can use.**
 
-[![Version](https://img.shields.io/badge/version-1.2.0-blue)](https://github.com/OthmanAdi/openui-forge)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![skills.sh](https://img.shields.io/badge/skills.sh-OthmanAdi%2Fopenui--forge-orange)](https://skills.sh/OthmanAdi/openui-forge)
-[![GitHub stars](https://img.shields.io/github/stars/OthmanAdi/openui-forge)](https://github.com/OthmanAdi/openui-forge/stargazers)
-[![Skill Validation](https://github.com/OthmanAdi/openui-forge/actions/workflows/skill-validation.yml/badge.svg)](https://github.com/OthmanAdi/openui-forge/actions/workflows/skill-validation.yml)
-[![Website](https://img.shields.io/badge/website-openui--forge.here.now-E8850C)](https://spruce-prism-8yya.here.now/)
-[![Listed in OpenUI ADOPTERS.md](https://img.shields.io/badge/OpenUI-ADOPTERS.md-1f6feb)](https://github.com/thesysdev/openui/blob/main/ADOPTERS.md)
+OpenUI Forge is a **generative UI skill for Codex, Claude Code, Cursor, and other coding agents**. Point it at an existing React app. Forge helps your agent find the right files, connect your model’s stream to typed UI components, and verify that the interface renders.
 
-> Listed in OpenUI's official [ADOPTERS.md](https://github.com/thesysdev/openui/blob/main/ADOPTERS.md) (the upstream list of projects using OpenUI; the file notes inclusion is not an endorsement by the maintainers).
+In SiteQuote, the tenant has already bought one of the two window handles. Open the correction and watch the estimate go from €96 to €72. The spare stays on hold while the fitter checks that the tenant’s part fits. [Try SiteQuote](https://sacred-vault-q7xt.here.now/sitequote/)
 
----
+[Find the skill on skills.sh](https://skills.sh/OthmanAdi/openui-forge) · [Listed in the official OpenUI integrations directory](https://www.openui.com/docs/integrations#miscellaneous)
 
-## Live examples
+## Try it in your browser
 
-[Try ten OpenUI demos in your browser](https://sacred-vault-q7xt.here.now/), including a sofa fit check and a stage cue planner.
+[Explore ten interactive demos](https://sacred-vault-q7xt.here.now/). The gallery uses fixture data, so you can try each decision without a provider key.
 
-## What this is
-
-OpenUI is a streaming-first generative UI framework. Models output a compact line-oriented DSL ([OpenUI Lang](https://www.openui.com/docs/openui-lang/overview)) instead of JSON or HTML, up to 67% more token-efficient than JSON-based alternatives, with progressive rendering as tokens arrive and graceful handling of hallucinated components.
-
-`openui-forge` is an agent skill that handles the parts the official OpenUI scaffolder doesn't:
-
-- Adds OpenUI to **existing** projects (the canonical `npx @openuidev/cli create` is greenfield-only).
-- Ships **non-JavaScript backend templates**: Python (FastAPI), Go (net/http), Rust (Axum), C# (ASP.NET Core), Java (Spring WebFlux), Ruby (Rails), PHP (Laravel), and Elixir (Phoenix).
-- Wires up **any LLM provider directly**: OpenAI, Anthropic, LangChain, Vercel AI SDK, plus any OpenAI-compatible endpoint (Gemini, OpenRouter, xAI, DeepSeek, Groq, Mistral, Together, Fireworks, Ollama, LM Studio) via `OPENAI_BASE_URL` (see [Provider routing](#provider-routing-openai_base_url)).
-- Mirrors skill content to additional agent platforms beyond Claude Code (Cursor, Gemini CLI, Codex, and more) using the `.agents/skills/` cross-tool standard.
-
-It complements the official [`thesysdev/openui` skill](https://github.com/thesysdev/openui/tree/main/skills/openui), which targets a Next.js + OpenAI scaffold. Use this one when your stack does not match that default.
-
----
+- **Will the sofa turn?** Switch to a loveseat, add a low beam, and see how much clearance is left when you lift it.
+- **Can the show keep moving?** Cue the pianist when a prop repair needs 150 seconds and the stage changeover gives you 90.
+- **Who buys the second handle?** Open the tenant’s correction and decide whether the spare belongs on the quote.
 
 ## Install
 
 ```bash
-# Full skill (scaffolding, components, integration, validation, prompt generation)
 npx skills add OthmanAdi/openui-forge --skill openui-forge -g
-
-# Or a single stack-specific variant
-npx skills add OthmanAdi/openui-forge --skill openui-forge-openai     -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-anthropic  -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-langchain  -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-vercel     -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-python     -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-go         -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-rust       -g
-
-# Additional backend languages
-npx skills add OthmanAdi/openui-forge --skill openui-forge-csharp     -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-java       -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-ruby       -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-php        -g
-npx skills add OthmanAdi/openui-forge --skill openui-forge-elixir     -g
-
-# Chinese localization
-npx skills add OthmanAdi/openui-forge --skill openui-forge-zh         -g
 ```
 
-Pi can also install the [published npm package](https://www.npmjs.com/package/openui-forge). Version 1.0.0 contains 14 Forge skills. Install from GitHub for the current React examples.
+Open your project in your coding agent and give it this first task.
 
-```bash
-pi install npm:openui-forge
-```
+> Use the openui-forge skill to inspect this project. Show what OpenUI wiring already exists and recommend the next step.
 
-**Requirements:** Node.js >= 22 (24 LTS recommended). React peer `^18.3.1 || ^19.0.0` (`react-dom` peer `^18.0.0 || ^19.0.0`).
+Use Node.js 22 or newer for Forge’s React setup. To run live generation, configure a model endpoint and supply the credentials your provider requires.
 
----
+## What your agent does
 
-## Provider routing (`OPENAI_BASE_URL`)
+Forge looks for OpenUI dependencies, a component library, a generated prompt, a streaming route, a frontend page, and styles. The Bash and PowerShell scripts skip build output such as `.next` and `dist` so your agent gets paths it can edit. They recognize `AgentInterface`, the standalone React `Renderer`, and older chat layouts. [Detection and validation tests](https://github.com/OthmanAdi/openui-forge/blob/main/scripts/test-detection.sh)
 
-Any OpenAI-compatible endpoint works by pointing the OpenAI client at a different base URL. Set `OPENAI_BASE_URL` (the exact env var; the old `OPENAI_API_BASE` was removed in `openai` v6) and `OPENAI_MODEL`, keep your provider's API key in the standard slot. Example model ids are current as of June 2026; check each provider's catalog for the live list.
+| Workflow | What it does |
+| --- | --- |
+| `/openui` | Inspect the repo and recommend the next step. |
+| `/openui:scaffold` | Add OpenUI to an existing React app or start a new project with the upstream CLI. |
+| `/openui:component` | Define a Zod schema and React renderer, then register the component in the library. |
+| `/openui:integrate` | Connect the backend route to the frontend with the matching stream protocol. |
+| `/openui:prompt` | Generate or refresh the system prompt from the component library. |
+| `/openui:validate` | Walk the ten integration checks and show what needs fixing. |
 
-| Provider | `OPENAI_BASE_URL` | Example model id |
-|----------|-------------------|------------------|
-| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-2.5-flash` |
-| OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-5.5` |
-| xAI (Grok) | `https://api.x.ai/v1` | `grok-4` |
-| DeepSeek | `https://api.deepseek.com` | `deepseek-chat` |
-| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
-| Mistral | `https://api.mistral.ai/v1` | `mistral-large-latest` |
-| Together | `https://api.together.ai/v1` | `meta-llama/Llama-3.3-70B-Instruct-Turbo` |
-| Fireworks | `https://api.fireworks.ai/inference/v1` | `accounts/fireworks/models/llama-v3p1-70b-instruct` |
-| Ollama (local) | `http://localhost:11434/v1/` | `llama3.2` (any placeholder API key) |
-| LM Studio (local) | `http://localhost:1234/v1` | loaded model name (any placeholder API key) |
-
-> **Azure OpenAI is not a generic drop-in.** Use `OPENAI_BASE_URL=https://YOUR-RESOURCE.openai.azure.com/openai/v1/`, set `OPENAI_MODEL` to your **deployment name** (not a catalog id), and use the `AzureOpenAI` client. The legacy path also needs `?api-version=`. Base-URL routing covers chat completions only, not full API parity.
-
----
-
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `/openui` | Smart detection. Analyzes the project state and recommends the next action. |
-| `/openui:scaffold` | Add OpenUI to an existing project, or scaffold a new one via the official CLI. |
-| `/openui:component` | Create a new component with Zod schema and React renderer. |
-| `/openui:integrate` | Wire up the LLM backend for the detected stack. |
-| `/openui:prompt` | Generate or regenerate the system prompt from the component library. |
-| `/openui:validate` | 10-step validation pipeline (deps, library, prompt, route, page, CSS, adapter, CORS, etc.). |
-
----
+Use the workflow names in your prompt. Slash command availability depends on the agent and how you installed Forge. [Full skill and workflow instructions](https://github.com/OthmanAdi/openui-forge/blob/main/skills/openui-forge/SKILL.md)
 
 ## Supported stacks
 
-The React examples use `AgentInterface` with `fetchLLM`. They target `@openuidev/react-ui` and `@openuidev/react-headless` 0.20.3 with `@openuidev/react-lang` 1.3.0. If an existing app uses `FullScreen`, check its installed version before updating the chat page.
+Forge includes **12 backend integration paths**, **14 installable skills** (the full skill, 12 stack variants, and a Chinese-language edition), and repository support for **11 agent platforms**.
 
-| Stack | Language | LLM | Backend stream | Frontend `streamAdapter` |
-|-------|----------|-----|----------------|---------------------------|
-| OpenAI SDK | TypeScript | OpenAI (or any OpenAI-compatible via `OPENAI_BASE_URL`) | NDJSON via `response.toReadableStream()` | `openAIReadableStreamAdapter()` |
-| Anthropic SDK | TypeScript | Anthropic Claude | SSE (Anthropic events converted) | `openAIAdapter()` |
-| LangChain / LangGraph | TypeScript | Any (via LangChain) | SSE (LangChain chunks converted) | `openAIAdapter()` |
-| Vercel AI SDK | TypeScript | Any (via AI SDK) | Native UIMessageStream | AI SDK `useChat` + OpenUI `Renderer` |
-| Python (FastAPI) | Python | OpenAI / Anthropic | SSE | `openAIAdapter()` |
-| Go (`net/http`) | Go | OpenAI-compatible HTTP | SSE passthrough | `openAIAdapter()` |
-| Rust (Axum) | Rust | OpenAI-compatible HTTP | SSE via Axum `Sse<...>` | `openAIAdapter()` |
-| C# (ASP.NET Core) | C# | OpenAI-compatible HTTP | SSE passthrough | `openAIAdapter()` |
-| Java (Spring WebFlux) | Java | OpenAI-compatible HTTP | SSE | `openAIAdapter()` |
-| Ruby (Rails) | Ruby | OpenAI-compatible HTTP | SSE passthrough | `openAIAdapter()` |
-| PHP (Laravel) | PHP | OpenAI-compatible HTTP | SSE passthrough | `openAIAdapter()` |
-| Elixir (Phoenix) | Elixir | OpenAI-compatible HTTP | SSE passthrough | `openAIAdapter()` |
+| Backend | Stream and React integration |
+| --- | --- |
+| OpenAI SDK and OpenAI-compatible Chat Completions | The template returns NDJSON via `response.toReadableStream()`. Use `openAIReadableStreamAdapter()`. |
+| Anthropic SDK, LangChain / LangGraph | The templates convert provider events to OpenAI-compatible SSE. Use `openAIAdapter()`. |
+| Vercel AI SDK | Use the native UI message stream from `toUIMessageStreamResponse()`, with AI SDK `useChat` and OpenUI’s `Renderer`. |
+| Python (FastAPI), Go (net/http), Rust (Axum), C# (ASP.NET Core), Java (Spring WebFlux), Ruby (Rails), PHP (Laravel), Elixir (Phoenix) | The handler templates use OpenAI-compatible SSE. Use `openAIAdapter()`. |
 
-> Adapter selection follows one rule: match the backend's response format. SSE (`data: {json}\n\n`) pairs with `openAIAdapter()`; NDJSON (one raw JSON per line) pairs with `openAIReadableStreamAdapter()`.
+**Match the adapter to the bytes your route returns.** SSE frames carry a `data:` prefix. NDJSON sends a raw JSON object on each line. The Vercel example follows the AI SDK’s native protocol. [Adapter matrix](https://github.com/OthmanAdi/openui-forge/blob/main/skills/openui-forge/references/adapter-matrix.md) · [Backend patterns](https://github.com/OthmanAdi/openui-forge/blob/main/skills/openui-forge/references/backend-patterns.md) · [Templates](https://github.com/OthmanAdi/openui-forge/tree/main/skills/openui-forge/templates)
 
-**Frontend runtimes:** all stacks above use the React binding, which is the most complete. OpenUI Lang also ships framework bindings for Vue 3 (`@openuidev/vue-lang`, peer `vue >= 3.5.0`) and Svelte 5 (`@openuidev/svelte-lang`, peer `svelte >= 5.0.0`), both built on the framework-agnostic `@openuidev/lang-core` substrate.
+**React frontend.** The current chat examples use `AgentInterface` with `fetchLLM`. They target `@openuidev/react-ui` and `@openuidev/react-headless` 0.20.3, with `@openuidev/react-lang` 1.3.0. If your app uses `FullScreen`, check its installed package versions before changing the chat surface. [SSE page](https://github.com/OthmanAdi/openui-forge/blob/main/skills/openui-forge/templates/page-fullscreen.tsx.template) · [NDJSON page](https://github.com/OthmanAdi/openui-forge/blob/main/skills/openui-forge/templates/page-ndjson.tsx.template)
 
----
+**Agent platforms.** Claude Code, Codex CLI, Cursor, Gemini CLI, CodeBuddy, Factory, OpenCode, Pi, Mastra, Kiro, and Continue. The repo supplies dedicated steering and rules files for Kiro and Continue. [Platform setup](https://github.com/OthmanAdi/openui-forge/blob/main/AGENTS.md)
 
-## Architecture
+## How the integration works
 
-```
-Component Library     System Prompt        LLM Backend
-(Zod + React)    -->  (generated)     -->  (any provider, OPENAI_BASE_URL-routable)
-                                                |
-                                                | streams OpenUI Lang
-                                                v
-Live UI          <--  Parser           <--  stream adapter
-(React)               (@openuidev/             (openAIAdapter, openAIReadableStreamAdapter,
-                       react-lang)              langGraphAdapter, openAIResponsesAdapter, ...)
+```text
+Component library → system prompt → model → streamed OpenUI Lang → renderer
 ```
 
-Define components with Zod schemas + React renderers, assemble them into a library, generate a system prompt, the LLM streams OpenUI Lang, the adapter normalizes the byte stream into events, and the parser renders React components progressively.
+Your app defines the components and their inputs. Forge helps your agent generate the system prompt from that library and connect the model route. The model streams [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), which OpenUI parses and renders progressively using the registered components. [Component patterns](https://github.com/OthmanAdi/openui-forge/blob/main/skills/openui-forge/references/component-patterns.md)
 
-**Upstream packages (verified against the npm registry):**
+## What validation checks
 
-| Package | Purpose |
-|---------|---------|
-| `@openuidev/lang-core` | Framework-agnostic substrate: parser, validation, prompt generation |
-| `@openuidev/react-lang` | React binding: `defineComponent`, `createLibrary`, `Renderer` |
-| `@openuidev/react-headless` | State: `ChatProvider`, streaming adapters, message formats (Zustand) |
-| `@openuidev/react-ui` | UI: the `AgentInterface` chat surface, 30+ built-in components, theming |
-| `@openuidev/cli` | CLI: scaffold apps, generate system prompts |
+The ten-step workflow covers installed dependencies, React version, component library, Zod prop descriptions, system prompt, backend route, frontend page, styles, transport, and cross-origin requests.
 
----
+The Bash and PowerShell scripts automate source checks. They use provider imports as clues. Verify the actual transport by sending a message through your configured route and watching a component render. CI runs both shells against source and build-output fixtures and checks skill installation. [Bash validator](https://github.com/OthmanAdi/openui-forge/blob/main/skills/openui-forge/scripts/validate.sh) · [PowerShell validator](https://github.com/OthmanAdi/openui-forge/blob/main/skills/openui-forge/scripts/validate.ps1) · [Skill validation workflow](https://github.com/OthmanAdi/openui-forge/actions/workflows/skill-validation.yml)
 
-## Supported agent platforms
+## FAQ
 
-The canonical files live under `skills/`. `scripts/sync-platforms.{sh,ps1}` copies them to `.agents/skills/` and each tool's own directory so the same skill is available across:
+**When should I use Forge with the official OpenUI tools?**
 
-Claude Code, Cursor, Gemini CLI, Kiro, Codex CLI, CodeBuddy, Continue, Factory, OpenCode, Pi, Mastra.
+Use Forge when your coding agent needs to inspect an existing project and wire together a React frontend and a specific backend. For a new project, Forge can call the official CLI, which scaffolds a Next.js app and can generate prompts and library specs. The upstream skill is a reference for OpenUI Lang, component design, rendering, and debugging. [OpenUI CLI](https://www.openui.com/docs/api-reference/cli) · [Official OpenUI skill](https://www.openui.com/docs/mcp)
 
-> Note: not every tool reads a `skills/` folder. Kiro uses `.kiro/steering/` and Continue uses `.continue/rules/`, and both files are maintained separately.
+**Can I use a different model provider?**
 
----
+For a compatible Chat Completions endpoint, set `OPENAI_BASE_URL`, `OPENAI_MODEL`, and the provider’s credential in `OPENAI_API_KEY` when required. Check the provider’s Chat Completions compatibility before reusing a template. Azure OpenAI needs Azure-specific configuration and a deployment name. [Provider setup](https://github.com/OthmanAdi/openui-forge/blob/main/skills/openui-forge/SKILL.md#provider-routing-openai_base_url)
 
-## Links
+**Can I use Vue or Svelte?**
 
-- [OpenUI documentation](https://www.openui.com/docs)
-- [OpenUI on GitHub](https://github.com/thesysdev/openui)
-- [OpenUI Discord](https://discord.com/invite/Pbv5PsqUSv)
-- [LLM-readable docs (for AI agents)](https://www.openui.com/llms.txt) ([full corpus](https://www.openui.com/llms-full.txt))
-- [skills.sh listing](https://skills.sh/OthmanAdi/openui-forge)
-- [Author portfolio](https://othmanadi.com)
+OpenUI ships upstream bindings for Vue 3 and Svelte 5 on `@openuidev/lang-core`. Forge’s complete frontend scaffolds target React. For Vue or Svelte, use the upstream renderer with Forge’s backend and stream guidance. [Upstream renderer integrations](https://www.openui.com/docs/integrations#renderers)
 
----
+**Can I install just the skill for my stack?**
 
-Made by [OthmanAdi](https://github.com/OthmanAdi)
+Yes. Use its name as the `--skill` value in the install command. For example, use `openui-forge-python` for FastAPI or `openui-forge-vercel` for Vercel AI SDK. [All skills](https://github.com/OthmanAdi/openui-forge/tree/main/skills)
+
+**Which version should I install in Pi?**
+
+Pi can load the [npm package](https://www.npmjs.com/package/openui-forge), which is at version 1.0.0. Use the GitHub install above for the current React examples and workflow updates.
+
+## Support
+
+Report Forge issues with your frontend, backend, package versions, and the relevant validation output. [Open an issue](https://github.com/OthmanAdi/openui-forge/issues/new) · [OpenUI docs](https://www.openui.com/docs) · [Docs for agents](https://www.openui.com/llms.txt)
+
+[MIT license](https://github.com/OthmanAdi/openui-forge/blob/main/LICENSE) · Maintained by [Ahmad Othman Adi](https://github.com/OthmanAdi)
