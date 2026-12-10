@@ -18,6 +18,10 @@ The cross-IDE, multi-stack agent skill for [OpenUI](https://www.openui.com), the
 
 ---
 
+## Live examples
+
+[Try ten OpenUI demos in your browser](https://sacred-vault-q7xt.here.now/), including a sofa fit check and a stage cue planner.
+
 ## What this is
 
 OpenUI is a streaming-first generative UI framework. Models output a compact line-oriented DSL ([OpenUI Lang](https://www.openui.com/docs/openui-lang/overview)) instead of JSON or HTML, up to 67% more token-efficient than JSON-based alternatives, with progressive rendering as tokens arrive and graceful handling of hallucinated components.
