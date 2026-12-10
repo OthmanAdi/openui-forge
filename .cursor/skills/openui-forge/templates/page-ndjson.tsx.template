@@ -1,0 +1,17 @@
+"use client";
+
+import { AgentInterface, fetchLLM, openAIReadableStreamAdapter, openAIMessageFormat } from "@openuidev/react-ui";
+import { ${LIBRARY_NAME} } from "${LIBRARY_IMPORT_PATH}";
+
+import "@openuidev/react-ui/index.css";
+
+// Use with a route returning OpenAI SDK stream.toReadableStream() as NDJSON.
+const llm = fetchLLM({
+  url: "/api/chat",
+  streamAdapter: openAIReadableStreamAdapter(),
+  messageFormat: openAIMessageFormat,
+});
+
+export default function ${PAGE_NAME}() {
+  return <AgentInterface llm={llm} componentLibrary={${LIBRARY_NAME}} agentName="${APP_TITLE}" />;
+}

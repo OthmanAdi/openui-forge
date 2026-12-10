@@ -5,7 +5,7 @@ import { ${LIBRARY_NAME} } from "${LIBRARY_IMPORT_PATH}";
 
 import "@openuidev/react-ui/index.css";
 
-// SSE backends use openAIAdapter(). For NDJSON use openAIReadableStreamAdapter().
+// Use with OpenAI-compatible SSE. For NDJSON, start from page-ndjson.tsx.template.
 const llm = fetchLLM({
   url: "/api/chat",
   streamAdapter: openAIAdapter(),

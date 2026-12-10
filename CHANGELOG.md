@@ -7,6 +7,7 @@
 - Fixed the Pi package manifest to list the 14 Forge skills included in the tarball.
 - Corrected the streaming instructions for the Python, Anthropic and LangChain templates. All three send OpenAI-compatible SSE.
 - Stack detection and validation skip build output in Bash and PowerShell, so the reported library, chat route, and prompt paths come from application source.
+- Added a React page template for the OpenAI SDK's NDJSON stream. Forge now guides agents to the matching page for SSE, NDJSON, or Vercel AI SDK streams.
 
 ### Thanks
 

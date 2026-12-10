@@ -87,17 +87,17 @@ Read `references/backend-patterns.md` for complete examples.
    - Python: `main.py` or `app/routes/chat.py`
    - Go: `cmd/server/main.go` or `handlers/chat.go`
    - Rust: `src/handlers/chat.rs`
-5. **Create or update the frontend page** with the correct adapter and format:
-   - Use `templates/page-fullscreen.tsx.template` as the base
-   - Set the correct adapter import based on the backend
-   - Set `fetchLLM.url` to the backend route path
-   - Pass `componentLibrary` to `AgentInterface`
+5. **Choose the page that reads the backend response.**
+   - OpenAI-compatible SSE uses `templates/page-fullscreen.tsx.template` with `openAIAdapter()`.
+   - OpenAI SDK NDJSON uses `templates/page-ndjson.tsx.template` with `openAIReadableStreamAdapter()`.
+   - Vercel AI SDK uses the `useChat` and `Renderer` example in `skills/openui-forge-vercel/SKILL.md`.
+   - Set the route URL and render with the library used to generate the server prompt.
 
 ---
 
 ## Step 4 — Validate
 
-Run `/openui:validate` to verify the full integration works.
+Run `/openui:validate` for the source checks. Send a test message and verify the expected component renders from the live response.
 
 ---
 

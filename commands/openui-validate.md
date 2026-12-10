@@ -41,23 +41,24 @@ Run each check in order. For each one, output PASS or FAIL with details.
 **Fix if FAIL:** Run `/openui:integrate`
 
 ### Check 7 — Frontend page exists
-**How:** Search for imports of `AgentInterface` or `ChatProvider` from `@openuidev/react-ui` or `@openuidev/react-headless`
-**Pass:** At least one page or component uses an OpenUI layout component
-**Fix if FAIL:** Create a page using `templates/page-fullscreen.tsx.template`
+**How:** Look for `AgentInterface`, a legacy OpenUI chat layout, or `Renderer` from `@openuidev/react-lang`
+**Pass:** At least one page renders the component library
+**Fix if FAIL:** Follow the page and stream pairing in `/openui:integrate`
 
 ### Check 8 — CSS import present
-**How:** Search for `@openuidev/react-ui/components.css` in layout or entry files
-**Pass:** The CSS import is present: `@openuidev/react-ui/components.css`
+**How:** Search for `@openuidev/react-ui/index.css` or the stylesheet required by the components in layout or entry files
+**Pass:** The project loads its OpenUI component styles
 **Fix if FAIL:** Add the import to the root layout (Next.js: app/layout.tsx, Vite: main.tsx or App.tsx)
 
 ### Check 9 — streamAdapter matches backend
 **How:** Identify which adapter the frontend uses in the `streamAdapter` option of `fetchLLM` and verify it matches the backend's response format.
 - Backend emits SSE (`data: {json}\n\n` lines)? Frontend must use `streamAdapter: openAIAdapter()`.
 - Backend emits NDJSON (one JSON per line, no `data:` prefix)? Frontend must use `streamAdapter: openAIReadableStreamAdapter()`.
-- If the frontend uses `adapter={...}` (no such prop) the value is silently ignored — nothing will render.
+- Vercel AI SDK returns `toUIMessageStreamResponse()`? Read it with `useChat` and pass the assistant text parts to `Renderer`.
+The shell validators identify provider imports. Verify the actual response protocol and render an example before reporting that this check passed.
 Read `references/adapter-matrix.md` for the full compatibility matrix.
-**Pass:** The `streamAdapter` is set and matches the backend's streaming format
-**Fix if FAIL:** Set `fetchLLM({ url, streamAdapter, messageFormat })`, call the adapter as a function (e.g. `openAIAdapter()`), and pick the adapter that matches the backend output.
+**Pass:** The frontend reads the backend stream and renders the expected component from it
+**Fix if FAIL:** Choose the matching transport in `/openui:integrate` and retest with a real response.
 
 ### Check 10 — CORS headers (if cross-origin)
 **How:** Check if the frontend and backend are on different origins (different ports count). If so, verify the backend sets Access-Control-Allow-Origin headers.

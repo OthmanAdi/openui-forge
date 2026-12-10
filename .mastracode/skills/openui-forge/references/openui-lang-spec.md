@@ -1,12 +1,12 @@
 # OpenUI Lang Specification
 
-Complete specification of the OpenUI Lang DSL. This is what LLMs output and the parser in `@openuidev/react-lang` consumes.
+Practical reference for the OpenUI Lang that a model emits and an OpenUI renderer consumes. See the [upstream language guide](https://www.openui.com/docs/openui-lang/overview) for the current spec.
 
 ---
 
 ## Overview
 
-OpenUI Lang is a line-oriented domain-specific language designed for LLM output. Each line contains exactly one statement. The format is intentionally minimal to reduce token usage (up to 67% more token-efficient than JSON) and to support progressive rendering as tokens stream in.
+OpenUI Lang is a compact, line-oriented language for models to describe interfaces. Its parser can render complete components as new statements arrive.
 
 ```
 identifier = Expression
@@ -321,15 +321,12 @@ Side-by-side comparison of options.
 
 ```
 root = Stack([heading, comparison])
-heading = Header("Framework Comparison")
-comparison = ComparisonTable(columns, features)
-columns = ["Feature", "OpenUI", "Vercel AI SDK", "StreamUI"]
-features = [f1, f2, f3, f4, f5]
-f1 = ["Token Efficiency", "67% more efficient", "JSON overhead", "HTML overhead"]
-f2 = ["Streaming", "Progressive render", "Partial JSON", "SSR chunks"]
-f3 = ["LLM Agnostic", "Any provider", "Vercel providers", "OpenAI only"]
-f4 = ["Backend Language", "Any language", "JavaScript only", "JavaScript only"]
-f5 = ["Component DSL", "OpenUI Lang", "Tool calls", "JSX strings"]
+heading = Header("OpenUI stream adapters")
+comparison = ComparisonTable(columns, paths)
+columns = ["Route output", "Frontend adapter"]
+paths = [sse, ndjson]
+sse = ["OpenAI-compatible SSE", "openAIAdapter()"]
+ndjson = ["OpenAI SDK NDJSON", "openAIReadableStreamAdapter()"]
 ```
 
 ---
