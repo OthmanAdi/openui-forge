@@ -11,8 +11,21 @@ json_bool()  { [[ "$1" == "true" ]] && echo "true" || echo "false"; }
 json_str()   { printf '"%s"' "${1//\"/\\\"}"; }
 json_null()  { echo "null"; }
 
-# Safe grep: returns empty on failure, never errors out
-sgrep() { grep -r "$@" 2>/dev/null || true; }
+# Build products contain bundled copies of source. Prune them before searching.
+excluded_dirs=(node_modules .git .next dist build out .turbo .vercel coverage)
+grep_excludes=("${excluded_dirs[@]/#/--exclude-dir=}")
+prune_dirs=(-type d \( -name "${excluded_dirs[0]}")
+for dir in "${excluded_dirs[@]:1}"; do
+    prune_dirs+=(-o -name "$dir")
+done
+prune_dirs+=(\) -prune -o)
+
+sgrep() { grep -r "${grep_excludes[@]}" "$@" 2>/dev/null || true; }
+first_source() { find . "${prune_dirs[@]}" -type f \( "$@" \) -print -quit 2>/dev/null || true; }
+
+has_shallow_source() {
+    [[ -n "$(find . -maxdepth 3 "${prune_dirs[@]}" -type f -name "$1" -print -quit 2>/dev/null)" ]]
+}
 
 # ── 1. package.json ─────────────────────────────────────────────────────────
 
@@ -69,7 +82,7 @@ fi
 
 has_system_prompt=false
 prompt_path="null"
-prompt_hit=$(find . -name "system-prompt.txt" -not -path "*/node_modules/*" -not -path "*/.git/*" 2>/dev/null | head -n1)
+prompt_hit=$(first_source -name "system-prompt.txt")
 if [[ -n "$prompt_hit" && -s "$prompt_hit" ]]; then
     has_system_prompt=true
     prompt_path=$(json_str "$prompt_hit")
@@ -79,7 +92,7 @@ fi
 
 has_backend_route=false
 backend_path="null"
-route_hit=$(find . -path "*/api/chat/route.*" -not -path "*/node_modules/*" 2>/dev/null | head -n1)
+route_hit=$(first_source -path "*/api/chat/route.*")
 if [[ -n "$route_hit" ]]; then
     has_backend_route=true
     backend_path=$(json_str "$route_hit")
@@ -88,8 +101,7 @@ fi
 # ── 11. Frontend page with AgentInterface or legacy chat components ──────────────
 
 has_frontend_page=false
-page_hit=$(sgrep -lE "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)" --include="*.tsx" --include="*.jsx" --include="*.ts" --include="*.js" . \
-    | grep -v node_modules | head -n1 || true)
+page_hit=$(sgrep -lE "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)" --include="*.tsx" --include="*.jsx" --include="*.ts" --include="*.js" . | head -n1)
 if [[ -n "$page_hit" ]]; then
     has_frontend_page=true
 fi
@@ -97,8 +109,7 @@ fi
 # ── 12. CSS imports ─────────────────────────────────────────────────────────
 
 has_css_imports=false
-css_hit=$(sgrep -l "@openuidev/react-ui" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.css" . \
-    | grep -v node_modules | head -n1 || true)
+css_hit=$(sgrep -l "@openuidev/react-ui" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.css" . | head -n1)
 if [[ -n "$css_hit" ]]; then
     has_css_imports=true
 fi
@@ -106,16 +117,16 @@ fi
 # ── 13. Backend language ────────────────────────────────────────────────────
 
 backend_language="typescript"  # default assumption for Node projects
-if find . -maxdepth 3 -name "*.py" -not -path "*/node_modules/*" 2>/dev/null | grep -q .; then
-    py_hit=$(sgrep -lE "(fastapi|flask|openai|anthropic|langchain)" --include="*.py" . | grep -v node_modules | head -n1 || true)
+if has_shallow_source "*.py"; then
+    py_hit=$(sgrep -lE "(fastapi|flask|openai|anthropic|langchain)" --include="*.py" . | head -n1)
     [[ -n "$py_hit" ]] && backend_language="python"
 fi
-if find . -maxdepth 3 -name "*.go" -not -path "*/node_modules/*" 2>/dev/null | grep -q .; then
-    go_hit=$(sgrep -lE "(net/http|gin|echo|fiber)" --include="*.go" . | grep -v node_modules | head -n1 || true)
+if has_shallow_source "*.go"; then
+    go_hit=$(sgrep -lE "(net/http|gin|echo|fiber)" --include="*.go" . | head -n1)
     [[ -n "$go_hit" ]] && backend_language="go"
 fi
-if find . -maxdepth 3 -name "*.rs" -not -path "*/node_modules/*" 2>/dev/null | grep -q .; then
-    rs_hit=$(sgrep -lE "(actix|axum|rocket|hyper)" --include="*.rs" . | grep -v node_modules | head -n1 || true)
+if has_shallow_source "*.rs"; then
+    rs_hit=$(sgrep -lE "(actix|axum|rocket|hyper)" --include="*.rs" . | head -n1)
     [[ -n "$rs_hit" ]] && backend_language="rust"
 fi
 
@@ -123,7 +134,7 @@ fi
 
 # Use a real grep here (not sgrep): sgrep ends in `|| true` and always returns 0,
 # which would make every branch below match. ts_has returns non-zero on no match.
-ts_has() { grep -rqE "$1" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" . 2>/dev/null; }
+ts_has() { grep -rqE "${grep_excludes[@]}" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" "$1" . 2>/dev/null; }
 
 llm_provider="unknown"
 if ts_has "from ['\"]openai['\"]|require\(['\"]openai['\"]"; then

@@ -6,18 +6,30 @@ $ErrorActionPreference = "SilentlyContinue"
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
-function Safe-SelectString {
+# Skip generated directories before descending, using names below the scan root.
+$excludedDirectories = @("node_modules", ".git", ".next", "dist", "build", "out", ".turbo", ".vercel", "coverage")
+
+function Get-SourceFiles {
+    param([string]$Path = ".", [int]$Depth = [int]::MaxValue)
+    Get-ChildItem -LiteralPath $Path -File
+    if ($Depth -eq 0) { return }
+    foreach ($directory in (Get-ChildItem -LiteralPath $Path -Directory)) {
+        if ($directory.Name -notin $excludedDirectories -and -not ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            Get-SourceFiles -Path $directory.FullName -Depth ($Depth - 1)
+        }
+    }
+}
+
+$sourceFiles = @(Get-SourceFiles)
+
+function Search-SourceFiles {
     param(
         [string]$Pattern,
-        [string]$Path,
-        [string[]]$Include = @("*.ts","*.tsx","*.js","*.jsx")
+        [string[]]$Extensions = @(".ts", ".tsx", ".js", ".jsx")
     )
-    try {
-        Get-ChildItem -Path $Path -Recurse -Include $Include -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -notmatch '[\\\/]node_modules[\\\/]' -and $_.FullName -notmatch '[\\\/]\.git[\\\/]' } |
-            Select-String -Pattern $Pattern -ErrorAction SilentlyContinue
-    } catch {
-        $null
+    $paths = @($sourceFiles | Where-Object { $_.Extension -in $Extensions } | ForEach-Object FullName)
+    if ($paths.Count -gt 0) {
+        Select-String -LiteralPath $paths -Pattern $Pattern
     }
 }
 
@@ -73,7 +85,7 @@ if ($nextConfigs) {
 
 $hasComponentLibrary = $false
 $libraryPath = $null
-$libHits = Safe-SelectString -Pattern "createLibrary" -Path "."
+$libHits = Search-SourceFiles -Pattern "createLibrary"
 if ($libHits) {
     $hasComponentLibrary = $true
     $libraryPath = ($libHits | Select-Object -First 1).Path
@@ -86,8 +98,7 @@ if ($libHits) {
 
 $hasSystemPrompt = $false
 $promptPath = $null
-$promptHits = Get-ChildItem -Path "." -Recurse -Filter "system-prompt.txt" -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '[\\\/]node_modules[\\\/]' -and $_.FullName -notmatch '[\\\/]\.git[\\\/]' }
+$promptHits = $sourceFiles | Where-Object Name -eq "system-prompt.txt"
 
 if ($promptHits) {
     $firstPrompt = $promptHits | Select-Object -First 1
@@ -102,8 +113,8 @@ if ($promptHits) {
 
 $hasBackendRoute = $false
 $backendPath = $null
-$routeHits = Get-ChildItem -Path "." -Recurse -Include "route.ts","route.js" -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -match '[\\\/]api[\\\/]chat[\\\/]' -and $_.FullName -notmatch '[\\\/]node_modules[\\\/]' }
+$routeHits = $sourceFiles |
+    Where-Object { $_.Name -in @("route.ts", "route.js") -and $_.FullName -match '[\\\/]api[\\\/]chat[\\\/]' }
 
 if ($routeHits) {
     $hasBackendRoute = $true
@@ -114,7 +125,7 @@ if ($routeHits) {
 # ── 11. Frontend page with AgentInterface or legacy chat components ──────────────
 
 $hasFrontendPage = $false
-$pageHits = Safe-SelectString -Pattern "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)" -Path "."
+$pageHits = Search-SourceFiles -Pattern "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)"
 if ($pageHits) {
     $hasFrontendPage = $true
 }
@@ -122,7 +133,7 @@ if ($pageHits) {
 # ── 12. CSS imports ─────────────────────────────────────────────────────────
 
 $hasCssImports = $false
-$cssHits = Safe-SelectString -Pattern "@openuidev/react-ui" -Path "." -Include @("*.ts","*.tsx","*.js","*.jsx","*.css")
+$cssHits = Search-SourceFiles -Pattern "@openuidev/react-ui" -Extensions @(".ts", ".tsx", ".js", ".jsx", ".css")
 if ($cssHits) {
     $hasCssImports = $true
 }
@@ -130,23 +141,21 @@ if ($cssHits) {
 # ── 13. Backend language ────────────────────────────────────────────────────
 
 $backendLanguage = "typescript"
+$shallowFiles = @(Get-SourceFiles -Depth 3)
 
-$pyFiles = Get-ChildItem -Path "." -Recurse -Include "*.py" -Depth 3 -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '[\\\/]node_modules[\\\/]' }
+$pyFiles = $shallowFiles | Where-Object Extension -eq ".py"
 if ($pyFiles) {
     $pyHits = $pyFiles | Select-String -Pattern "(fastapi|flask|openai|anthropic|langchain)" -ErrorAction SilentlyContinue
     if ($pyHits) { $backendLanguage = "python" }
 }
 
-$goFiles = Get-ChildItem -Path "." -Recurse -Include "*.go" -Depth 3 -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '[\\\/]node_modules[\\\/]' }
+$goFiles = $shallowFiles | Where-Object Extension -eq ".go"
 if ($goFiles) {
     $goHits = $goFiles | Select-String -Pattern "(net/http|gin|echo|fiber)" -ErrorAction SilentlyContinue
     if ($goHits) { $backendLanguage = "go" }
 }
 
-$rsFiles = Get-ChildItem -Path "." -Recurse -Include "*.rs" -Depth 3 -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '[\\\/]node_modules[\\\/]' }
+$rsFiles = $shallowFiles | Where-Object Extension -eq ".rs"
 if ($rsFiles) {
     $rsHits = $rsFiles | Select-String -Pattern "(actix|axum|rocket|hyper)" -ErrorAction SilentlyContinue
     if ($rsHits) { $backendLanguage = "rust" }
@@ -156,19 +165,19 @@ if ($rsFiles) {
 
 $llmProvider = "unknown"
 
-$openaiHits = Safe-SelectString -Pattern "from ['\x22]openai['\x22]|require\(['\x22]openai['\x22]\)" -Path "."
+$openaiHits = Search-SourceFiles -Pattern "from ['\x22]openai['\x22]|require\(['\x22]openai['\x22]\)"
 if ($openaiHits) {
     $llmProvider = "openai"
 } else {
-    $anthropicHits = Safe-SelectString -Pattern "@anthropic-ai/sdk" -Path "."
+    $anthropicHits = Search-SourceFiles -Pattern "@anthropic-ai/sdk"
     if ($anthropicHits) {
         $llmProvider = "anthropic"
     } else {
-        $langchainHits = Safe-SelectString -Pattern "@langchain/" -Path "."
+        $langchainHits = Search-SourceFiles -Pattern "@langchain/"
         if ($langchainHits) {
             $llmProvider = "langchain"
         } else {
-            $vercelHits = Safe-SelectString -Pattern "from ['\x22]ai['\x22]|require\(['\x22]ai['\x22]\)" -Path "."
+            $vercelHits = Search-SourceFiles -Pattern "from ['\x22]ai['\x22]|require\(['\x22]ai['\x22]\)"
             if ($vercelHits) {
                 $llmProvider = "vercel-ai"
             }

@@ -27,18 +27,30 @@ function Warn($msg) {
     $script:passed++
 }
 
-function Safe-SelectString {
+# Skip generated directories before descending, using names below the scan root.
+$excludedDirectories = @("node_modules", ".git", ".next", "dist", "build", "out", ".turbo", ".vercel", "coverage")
+
+function Get-SourceFiles {
+    param([string]$Path = ".", [int]$Depth = [int]::MaxValue)
+    Get-ChildItem -LiteralPath $Path -File
+    if ($Depth -eq 0) { return }
+    foreach ($directory in (Get-ChildItem -LiteralPath $Path -Directory)) {
+        if ($directory.Name -notin $excludedDirectories -and -not ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            Get-SourceFiles -Path $directory.FullName -Depth ($Depth - 1)
+        }
+    }
+}
+
+$sourceFiles = @(Get-SourceFiles)
+
+function Search-SourceFiles {
     param(
         [string]$Pattern,
-        [string]$Path = ".",
-        [string[]]$Include = @("*.ts","*.tsx","*.js","*.jsx")
+        [string[]]$Extensions = @(".ts", ".tsx", ".js", ".jsx")
     )
-    try {
-        Get-ChildItem -Path $Path -Recurse -Include $Include -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -notmatch '[\\\/]node_modules[\\\/]' -and $_.FullName -notmatch '[\\\/]\.git[\\\/]' } |
-            Select-String -Pattern $Pattern -ErrorAction SilentlyContinue
-    } catch {
-        $null
+    $paths = @($sourceFiles | Where-Object { $_.Extension -in $Extensions } | ForEach-Object FullName)
+    if ($paths.Count -gt 0) {
+        Select-String -LiteralPath $paths -Pattern $Pattern
     }
 }
 
@@ -96,7 +108,7 @@ if (-not $reactVer) {
 
 # ── Check 3: createLibrary call ─────────────────────────────────────────────
 
-$libHits = Safe-SelectString -Pattern "createLibrary" -Path "."
+$libHits = Search-SourceFiles -Pattern "createLibrary"
 $libFile = $null
 
 if ($libHits) {
@@ -110,7 +122,7 @@ if ($libHits) {
 # ── Check 4: Zod .describe() usage ──────────────────────────────────────────
 
 if ($libFile) {
-    $zodHits = Safe-SelectString -Pattern "z\.(object|string|number|boolean|array|enum)" -Path "." -Include @("*.ts","*.tsx")
+    $zodHits = Search-SourceFiles -Pattern "z\.(object|string|number|boolean|array|enum)" -Extensions @(".ts", ".tsx")
     if ($zodHits) {
         $zodFiles = $zodHits | ForEach-Object { $_.Path } | Sort-Object -Unique
         $hasDescribe = $false
@@ -135,8 +147,7 @@ if ($libFile) {
 
 # ── Check 5: system-prompt.txt ──────────────────────────────────────────────
 
-$promptFiles = Get-ChildItem -Path "." -Recurse -Filter "system-prompt.txt" -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '[\\\/]node_modules[\\\/]' -and $_.FullName -notmatch '[\\\/]\.git[\\\/]' }
+$promptFiles = $sourceFiles | Where-Object Name -eq "system-prompt.txt"
 
 if ($promptFiles) {
     $promptFile = $promptFiles | Select-Object -First 1
@@ -154,15 +165,15 @@ if ($promptFiles) {
 
 # ── Check 6: Backend route ──────────────────────────────────────────────────
 
-$routeFiles = Get-ChildItem -Path "." -Recurse -Include "route.ts","route.js" -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -match '[\\\/]api[\\\/]chat[\\\/]' -and $_.FullName -notmatch '[\\\/]node_modules[\\\/]' }
+$routeFiles = $sourceFiles |
+    Where-Object { $_.Name -in @("route.ts", "route.js") -and $_.FullName -match '[\\\/]api[\\\/]chat[\\\/]' }
 
 if ($routeFiles) {
     $routeRel = Relative-Path ($routeFiles | Select-Object -First 1).FullName
     Pass "Backend route found at $routeRel"
 } else {
     # Check for non-Next.js backends
-    $altBackend = Safe-SelectString -Pattern "POST.*chat|/api/chat|chat.*endpoint" -Path "." -Include @("*.ts","*.js","*.py","*.go")
+    $altBackend = Search-SourceFiles -Pattern "POST.*chat|/api/chat|chat.*endpoint" -Extensions @(".ts", ".js", ".py", ".go")
     if ($altBackend) {
         $altRel = Relative-Path ($altBackend | Select-Object -First 1).Path
         Pass "Backend endpoint found at $altRel (non-standard location)"
@@ -173,7 +184,7 @@ if ($routeFiles) {
 
 # ── Check 7: Frontend page ──────────────────────────────────────────────────
 
-$pageHits = Safe-SelectString -Pattern "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)" -Path "."
+$pageHits = Search-SourceFiles -Pattern "(AgentInterface|FullScreen|Copilot|ChatProvider|Renderer.*@openuidev/react-lang)"
 
 if ($pageHits) {
     $pageFile = ($pageHits | Select-Object -First 1).Path
@@ -191,7 +202,7 @@ if ($pageHits) {
 
 # ── Check 8: CSS imports ────────────────────────────────────────────────────
 
-$cssHits = Safe-SelectString -Pattern "@openuidev/react-ui" -Path "." -Include @("*.ts","*.tsx","*.js","*.jsx","*.css")
+$cssHits = Search-SourceFiles -Pattern "@openuidev/react-ui" -Extensions @(".ts", ".tsx", ".js", ".jsx", ".css")
 
 if ($cssHits) {
     $cssRel = Relative-Path ($cssHits | Select-Object -First 1).Path
@@ -205,16 +216,16 @@ if ($cssHits) {
 $adapterCount = 0
 $adapterNames = ""
 
-$openaiRefs = Safe-SelectString -Pattern "from ['\x22]openai['\x22]" -Path "." -Include @("*.ts","*.js")
+$openaiRefs = Search-SourceFiles -Pattern "from ['\x22]openai['\x22]" -Extensions @(".ts", ".js")
 if ($openaiRefs) { $adapterCount++; $adapterNames += "openai " }
 
-$anthropicRefs = Safe-SelectString -Pattern "@anthropic-ai/sdk" -Path "." -Include @("*.ts","*.js")
+$anthropicRefs = Search-SourceFiles -Pattern "@anthropic-ai/sdk" -Extensions @(".ts", ".js")
 if ($anthropicRefs) { $adapterCount++; $adapterNames += "anthropic " }
 
-$langchainRefs = Safe-SelectString -Pattern "@langchain/" -Path "." -Include @("*.ts","*.js")
+$langchainRefs = Search-SourceFiles -Pattern "@langchain/" -Extensions @(".ts", ".js")
 if ($langchainRefs) { $adapterCount++; $adapterNames += "langchain " }
 
-$vercelRefs = Safe-SelectString -Pattern "from ['\x22]ai['\x22]" -Path "." -Include @("*.ts","*.js")
+$vercelRefs = Search-SourceFiles -Pattern "from ['\x22]ai['\x22]" -Extensions @(".ts", ".js")
 if ($vercelRefs) { $adapterCount++; $adapterNames += "vercel-ai " }
 
 if ($adapterCount -eq 0) {
@@ -227,10 +238,10 @@ if ($adapterCount -eq 0) {
 
 # ── Check 10: CORS headers ──────────────────────────────────────────────────
 
-$corsHits = Safe-SelectString -Pattern "(Access-Control-Allow-Origin|cors|CORS)" -Path "." -Include @("*.ts","*.js","*.py","*.go")
+$corsHits = Search-SourceFiles -Pattern "(Access-Control-Allow-Origin|cors|CORS)" -Extensions @(".ts", ".js", ".py", ".go")
 
-$separateBackend = Get-ChildItem -Path "." -Recurse -Include "server.ts","server.js","main.py","main.go" -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '[\\\/]node_modules[\\\/]' } |
+$separateBackend = $sourceFiles |
+    Where-Object { $_.Name -in @("server.ts", "server.js", "main.py", "main.go") } |
     Select-Object -First 1
 
 if ($separateBackend) {

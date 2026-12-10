@@ -71,7 +71,9 @@ jobs:
           [ "$fail" -eq 0 ] || exit 1
 
       - name: Run detection and validation tests
-        run: bash scripts/test-detection.sh
+        run: |
+          command -v pwsh
+          bash scripts/test-detection.sh
 
       - name: Install every skill variant (registers on skills.sh)
         # Public GitHub URL so each install is attributed to the repo on skills.sh.

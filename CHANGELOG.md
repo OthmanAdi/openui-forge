@@ -6,6 +6,11 @@
 - Fixed the component library template for `react-lang` 1.3.0 and moved prompt generation out of Next.js request handlers.
 - Fixed the Pi package manifest to list the 14 Forge skills included in the tarball.
 - Corrected the streaming instructions for the Python, Anthropic and LangChain templates. All three send OpenAI-compatible SSE.
+- Stack detection and validation skip build output in Bash and PowerShell, so the reported library, chat route, and prompt paths come from application source.
+
+### Thanks
+
+- [ac890223](https://github.com/ac890223) contributed the build output fix and regression fixtures in [#4](https://github.com/OthmanAdi/openui-forge/pull/4).
 
 ## [1.2.0] - 2026-06-20
 
